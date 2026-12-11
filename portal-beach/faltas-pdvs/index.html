@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faltas PDVs — Portal Beach</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<link rel="stylesheet" href="../../_shared/components/painel-faltas-pdvs.css">
+</head>
+<body class="sb-painel painel-faltas-portal-beach">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo as planilhas do Google Drive…</p>
+</main>
+
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="../../_shared/lib/faltas-pdvs-leitura.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script src="../../_shared/components/painel-faltas-pdvs.js"></script>
+<script>
+Soberano.painelFaltasPdvs({
+  unidade: 'Portal Beach',
+  setores: ['Bar da Piscina', 'Cozinha'],
+  titulo: 'Faltas PDVs — Portal Beach'
+});
+</script>
+</body>
+</html>

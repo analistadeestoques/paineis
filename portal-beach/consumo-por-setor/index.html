@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumo por Setor — Portal Beach</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+  .sub-graf { font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; margin: 0 0 var(--esp-2); }
+  .abc-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-3); margin-bottom: var(--esp-4); }
+  .abc-resumo div { border: 1px solid var(--borda); border-radius: var(--raio); padding: var(--esp-3); }
+  .abc-resumo b { font-size: 1.2rem; display: block; }
+  .abc-resumo span { font-size: var(--fs-pequeno); color: var(--texto-suave); }
+  .pontos { margin: 0; padding-left: 1.2em; display: grid; gap: var(--esp-2); }
+  .pontos b { font-weight: 600; }
+  .conf { width: 18px; height: 18px; cursor: pointer; accent-color: var(--cor-identidade); }
+  tr.conferido td { color: var(--texto-suave); }
+  .estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
+  .estado.erro { color: var(--cor-falta); }
+  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+</style>
+</head>
+<body class="sb-painel painel-consumo">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo as planilhas do Google Drive…</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="../../_shared/lib/curva-abc.js"></script>
+<script src="consumo-leitura.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, C = S.consumo, fmt = S.formato;
+  var COR_SETOR = { CAFE: 'var(--cor-cafe-confeitaria)', COZ: 'var(--cor-cozinha)', COR: 'var(--cor-3-coracoes)', BUF: 'var(--cor-buffet)' };
+  var NOME_SETOR = C.SETOR;
+  var M = null;                                  // modelo (consumo-leitura.js)
+  var st = { setor: 'ALL', mes: null, corMes: null };
+  var main = document.getElementById('conteudo');
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function vazio(txt) { return el('p', 'vazio', txt); }
+  function brl2(v) { return fmt.moeda(v); }
+  function mesNome(k) { var m = M.MI[k]; return m.nome + (m.parcial ? ' (1 a ' + m.ate + ')' : ''); }
+  function mesCurto(k) { var m = M.MI[k]; return k + (m.parcial ? ' (1–' + m.ate + ')' : ''); }
+  function ativos() { return st.setor === 'ALL' ? ['CAFE', 'COZ'] : [st.setor]; }
+  function mesesSel() { return st.mes === 'ACUM' ? M.closedList() : [st.mes]; }
+  function faixa() { var c = M.closedList(); return c.length > 1 ? M.MI[c[0]].nome + ' a ' + M.MI[c[c.length - 1]].nome.toLowerCase() : M.MI[c[0]].nome; }
+  function periodoNome() { return st.mes === 'ACUM' ? faixa() : mesNome(st.mes); }
+  function corItem(it) { return it.g === C.BUFG ? COR_SETOR.BUF : COR_SETOR[it.s]; }
+
+  /* ---------- cabeçalho ---------- */
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'Consumo por Setor — Portal Beach',
+    ajuda: 'Custo = quantidade × valor da última compra registrado em cada mês, como nas planilhas.\n' +
+           'Café da manhã e Confeitaria por pessoa = (custo do Café & Confeitaria + 3 Corações) ÷ PAX da 3 Corações (se em branco, o PAX da planilha do Café).\n' +
+           'Cozinha por pessoa = (custo estimado da Cozinha + proteínas do Buffet) ÷ (PAX + funcionários).\n' +
+           'As proteínas do Buffet entram na Cozinha, no grupo Proteínas (Buffet).\n' +
+           'Fontes: planilhas 2026_CONSUMO_CAFE_&_CONFEITARIA, 2026_CONSUMO_COZINHA, 2026_BUFFET_PORTAL_BEACH e 2026_CONSUMO_3_CORACOES.',
+    onAtualizar: carregar
+  }));
+
+  /* ---------- filtros ---------- */
+  function blocoFiltros() {
+    var opMes;
+    if (st.setor === 'COR') opMes = M.COR.map(function (x) { return { valor: x.k, rotulo: x.nome + (x.parcial ? ' (1 a ' + x.ate + ')' : '') }; });
+    else {
+      opMes = M.MESK.map(function (k) { return { valor: k, rotulo: mesNome(k) }; });
+      if (M.closedList().length > 1) opMes.push({ valor: 'ACUM', rotulo: 'Acumulado (' + faixa().toLowerCase() + ')' });
+    }
+    return S.filtroTopo({
+      filtros: [
+        { id: 'setor', rotulo: 'Setor', valor: st.setor, opcoes: [{ valor: 'ALL', rotulo: 'Todos' }, { valor: 'CAFE', rotulo: 'Café & Confeitaria' }, { valor: 'COZ', rotulo: 'Cozinha' }, { valor: 'COR', rotulo: '3 Corações' }] },
+        { id: 'mes', rotulo: 'Mês', valor: st.setor === 'COR' ? st.corMes : st.mes, opcoes: opMes }
+      ],
+      onChange: function (v) {
+        var trocouSetor = v.setor !== st.setor;
+        st.setor = v.setor;
+        if (!trocouSetor) { if (st.setor === 'COR') st.corMes = v.mes; else st.mes = v.mes; }
+        desenhar();
+      }
+    });
+  }
+
+  /* ================= visão geral (Todos, Café & Confeitaria, Cozinha) ================= */
+  function blocoIndicadores() {
+    var A = ativos(), K = mesesSel(), total = M.sumC(A, K), nd = M.dias(K);
+    var cards = [
+      S.cartaoResumo({ rotulo: 'Custo no período', valor: total, cor: 'var(--cor-identidade)', ajuda: (st.setor === 'ALL' ? 'Café & Confeitaria e Cozinha' : NOME_SETOR[st.setor]) + ' · ' + periodoNome() + '.' }),
+      S.cartaoResumo({ rotulo: 'Custo médio por dia', valor: nd ? total / nd : 0, cor: 'var(--cor-neutro)' }),
+      S.cartaoResumo({ rotulo: 'Dias lançados', valor: nd, formato: 'numero', cor: 'var(--cor-neutro)' })
+    ];
+    if (st.setor !== 'COZ') {
+      var cf = M.cafeVal(K);
+      cards.push(S.cartaoResumo({ rotulo: 'Café da manhã por pessoa', valor: cf.v > 0 ? cf.v : null, cor: COR_SETOR.CAFE,
+        ajuda: cf.pax > 0 ? fmt.numero(cf.pax) + ' pessoas atendidas. (Café & Confeitaria + 3 Corações) ÷ PAX.' : 'O PAX deste período ainda não foi preenchido.' }));
+    }
+    if (st.setor !== 'CAFE') {
+      var cz = M.czVal(K), zp = K.reduce(function (a, k) { var c = M.D.cz[k]; return a + (c && c.pax > 0 ? c.pax + c.func : 0); }, 0);
+      cards.push(S.cartaoResumo({ rotulo: 'Cozinha por pessoa', valor: cz > 0 ? cz : null, cor: COR_SETOR.COZ,
+        ajuda: cz > 0 ? fmt.numero(zp) + ' pessoas (PAX + funcionários). (Cozinha + Buffet) ÷ pessoas.' : 'PAX da Cozinha ainda não preenchido.' }));
+    }
+    return S.grupoCartoes(cards);
+  }
+
+  function blocoMudou() {
+    var A = ativos(), c = M.closedList();
+    if (c.length < 2) return null;
+    var ka = c[c.length - 2], kb = c[c.length - 1], l = [];
+    M.ITEMS.forEach(function (it) { if (A.indexOf(it.s) >= 0) l.push({ it: it, a: it.m[ka].c, b: it.m[kb].c, d: it.m[kb].c - it.m[ka].c }); });
+    var up = l.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+    var dn = l.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 5);
+    function barras(lista, cor) {
+      return lista.length ? S.graficoBarras({ formato: 'moeda', ordenar: false, itens: lista.map(function (x) {
+        return { rotulo: x.it.nome + (x.a <= 0 && x.it.g === C.BUFG ? ' (Buffet novo)' : ''), valor: Math.abs(x.d), cor: cor };
+      }) }) : vazio('Nenhum item.');
+    }
+    var box = el('div', 'duas');
+    var a = el('div'); a.appendChild(el('p', 'sub-graf', 'Mais subiram')); a.appendChild(barras(up, 'var(--cor-falta)'));
+    var b = el('div'); b.appendChild(el('p', 'sub-graf', 'Mais caíram')); b.appendChild(barras(dn, 'var(--cor-sobra)'));
+    box.appendChild(a); box.appendChild(b);
+    return S.secao({ titulo: 'O que mudou de ' + M.MI[ka].nome.toLowerCase() + ' para ' + M.MI[kb].nome.toLowerCase(),
+      ajuda: 'Variação do custo por item, nos dois últimos meses fechados.', conteudo: box });
+  }
+
+  function blocoResumo() {
+    var linhas = [], c = M.closedList(), tc = 0, tz = 0, tp = 0, tcp = 0, tzp = 0;
+    M.MESK.forEach(function (k) {
+      var cafe = M.CSM.CAFE[k], coz = M.CSM.COZ[k], p = M.paxOf(k), cz = M.D.cz[k];
+      if (!M.MI[k].parcial) { tc += cafe; tz += coz; tp += p; if (p > 0) tcp += cafe + M.corCost(k); if (cz && cz.pax > 0) tzp += cz.pax; }
+      linhas.push({ mes: mesNome(k), cafe: cafe, coz: coz, tot: cafe + coz, pc: p > 0 ? p : null, cpp: p > 0 ? (cafe + M.corCost(k)) / p : null,
+                    pz: cz && cz.pax > 0 ? cz.pax : null, zpp: M.czVal([k]) > 0 ? M.czVal([k]) : null });
+    });
+    var czc = M.czVal(c);
+    var rodape = { mes: c.length > 1 ? c[0] + '–' + c[c.length - 1] : c[0], cafe: tc, coz: tz, tot: tc + tz, pc: tp, cpp: tp > 0 ? tcp / tp : null, pz: tzp, zpp: czc > 0 ? czc : null };
+    var col = {
+      mes: { id: 'mes', rotulo: 'Mês' }, cafe: { id: 'cafe', rotulo: 'Café & Confeitaria', formato: 'moeda' }, coz: { id: 'coz', rotulo: 'Cozinha', formato: 'moeda' },
+      tot: { id: 'tot', rotulo: 'Total', formato: 'moeda' }, pc: { id: 'pc', rotulo: 'PAX Café', formato: 'numero' }, cpp: { id: 'cpp', rotulo: 'Café por pessoa', formato: 'moeda' },
+      pz: { id: 'pz', rotulo: 'PAX Cozinha', formato: 'numero' }, zpp: { id: 'zpp', rotulo: 'Cozinha por pessoa', formato: 'moeda' }
+    };
+    var usar = st.setor === 'CAFE' ? ['mes', 'cafe', 'pc', 'cpp'] : st.setor === 'COZ' ? ['mes', 'coz', 'pz', 'zpp'] : ['mes', 'cafe', 'coz', 'tot', 'pc', 'cpp', 'pz', 'zpp'];
+    return S.secao({ titulo: 'Resumo mensal', ajuda: 'Todos os meses, sem o filtro de mês. O total considera só os meses fechados. Meses parciais mostram os dias lançados.',
+      conteudo: S.tabela({ colunas: usar.map(function (k) { return col[k]; }), linhas: linhas, rodape: rodape }) });
+  }
+
+  function blocoPorPessoa() {
+    var series = [];
+    if (st.setor !== 'COZ') series.push({ nome: 'Café da manhã e Confeitaria', cor: COR_SETOR.CAFE, valores: M.MESK.map(function (k) { return M.cafeVal([k]).v; }) });
+    if (st.setor !== 'CAFE') series.push({ nome: 'Cozinha', cor: COR_SETOR.COZ, valores: M.MESK.map(function (k) { return M.czVal([k]); }) });
+    return S.secao({ titulo: 'Custo por pessoa, mês a mês', ajuda: 'Meses parciais aparecem com os dias lançados no nome. A Cozinha inclui as proteínas do Buffet a partir do primeiro lançamento do Buffet.',
+      conteudo: S.graficoColunas({ categorias: M.MESK.map(mesCurto), series: series, formato: 'moeda', altura: 230, largura: 1150 }) });
+  }
+
+  function blocoMensalGrupo() {
+    var A = ativos(), K = mesesSel(), box = el('div', 'duas');
+    box.appendChild(S.secao({ titulo: 'Custo mensal por setor', conteudo: S.graficoColunas({
+      categorias: M.MESK.map(mesCurto),
+      series: A.map(function (s) { return { nome: NOME_SETOR[s], cor: COR_SETOR[s], valores: M.MESK.map(function (k) { return M.CSM[s][k]; }) }; }),
+      formato: 'moeda', altura: 240, mostrarValores: false }) }));
+    var gs = {};
+    M.ITEMS.forEach(function (it) {
+      if (A.indexOf(it.s) < 0) return;
+      var c = K.reduce(function (a, k) { return a + it.m[k].c; }, 0);
+      gs[it.g] = (gs[it.g] || 0) + c;
+    });
+    var itens = Object.keys(gs).filter(function (g) { return gs[g] > 0.5; }).map(function (g) { return { rotulo: C.grp(g), valor: gs[g], cor: g === C.BUFG ? COR_SETOR.BUF : 'var(--cor-identidade)' }; });
+    box.appendChild(S.secao({ titulo: 'Custo por grupo', ajuda: periodoNome() + '.', conteudo: itens.length ? S.graficoBarras({ itens: itens, formato: 'moeda' }) : vazio('Sem custo no período.') }));
+    return box;
+  }
+
+  function blocoBuffet() {
+    if (st.setor === 'CAFE') return null;
+    return S.secao({ titulo: 'Cozinha com e sem Buffet', ajuda: 'As proteínas do Buffet são somadas à Cozinha a partir do primeiro lançamento do Buffet.', conteudo: S.graficoColunas({
+      categorias: M.MESK.map(mesCurto),
+      series: [{ nome: 'Cozinha sem Buffet', cor: COR_SETOR.COZ, valores: M.MESK.map(function (k) { return M.CSM.COZ[k] - M.bufCost(k); }) },
+               { nome: 'Buffet', cor: COR_SETOR.BUF, valores: M.MESK.map(function (k) { return M.bufCost(k); }) }],
+      formato: 'moeda', altura: 230, largura: 1150, mostrarValores: false }) });
+  }
+
+  /* "Conferido" fica salvo no navegador de quem marca */
+  var CHAVE_CONF = 'soberano-consumo-conferidos-v1';
+  function conferidos() { try { return JSON.parse(localStorage.getItem(CHAVE_CONF) || '{}') || {}; } catch (e) { return {}; } }
+  function marcar(id, on) { var c = conferidos(); if (on) c[id] = 1; else delete c[id]; try { localStorage.setItem(CHAVE_CONF, JSON.stringify(c)); } catch (e) { /* navegador sem armazenamento */ } }
+  function idLanc(o) { return [o.s, o.mes, o.dia, o.nOrig, o.q].join('|'); }
+
+  function blocoForaDoNormal() {
+    var A = ativos(), K = mesesSel(), conf = conferidos();
+    var l = M.outliers().filter(function (o) { return A.indexOf(o.s) >= 0 && K.indexOf(o.mes) >= 0; });
+    var conteudo;
+    if (!l.length) conteudo = vazio('Nenhum lançamento fora do normal neste período.');
+    else {
+      var t = el('table', 'sb-tabela'), th = el('thead'), tr = el('tr');
+      [['Data', 'sb-centro'], ['Setor', ''], ['Item', ''], ['Saída', 'sb-dir'], ['Normal', 'sb-dir'], ['Impacto', 'sb-dir'], ['Conferido', 'sb-centro']].forEach(function (h) { var x = el('th', h[1], h[0]); tr.appendChild(x); });
+      th.appendChild(tr); t.appendChild(th);
+      var tb = el('tbody');
+      l.forEach(function (o) {
+        var id = idLanc(o), r = el('tr', conf[id] ? 'conferido' : '');
+        var dataTxt = String(o.dia).padStart(2, '0') + '/' + String(C.MBYKEY[o.mes][3]).padStart(2, '0') + '/' + C.YEAR;
+        var u = C.un(o.u);
+        [[dataTxt, 'sb-centro'], [NOME_SETOR[o.s], ''], [o.n, ''], [fmt.numero(o.q, 1) + ' ' + u, 'sb-dir'], [fmt.numero(o.med, 1) + ' ' + u, 'sb-dir'], [fmt.moeda(o.imp), 'sb-dir']].forEach(function (c) { r.appendChild(el('td', c[1], c[0])); });
+        var td = el('td', 'sb-centro'), cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.className = 'conf'; cb.checked = !!conf[id]; cb.setAttribute('aria-label', 'Marcar ' + o.n + ' de ' + dataTxt + ' como conferido');
+        cb.addEventListener('change', function () { marcar(id, cb.checked); r.className = cb.checked ? 'conferido' : ''; });
+        td.appendChild(cb); r.appendChild(td); tb.appendChild(r);
+      });
+      t.appendChild(tb); conteudo = t;
+    }
+    return S.secao({ titulo: 'Lançamentos muito acima do normal', ajuda: 'Saídas de pelo menos 4× o normal (mediana) do item e impacto acima de R$ 150. Confira se são reais ou erro de digitação e marque quando estiver conferido.\nA marcação fica salva neste navegador.', conteudo: conteudo });
+  }
+
+  function custoItens() {
+    var A = ativos(), K = mesesSel(), l = [];
+    M.ITEMS.forEach(function (it) {
+      if (A.indexOf(it.s) < 0) return;
+      var c = 0, q = 0; K.forEach(function (k) { c += it.m[k].c; q += it.m[k].q; });
+      if (c > 0) l.push({ it: it, c: c, q: q });
+    });
+    return l;
+  }
+
+  function blocoMaiorCusto() {
+    var l = custoItens().sort(function (a, b) { return b.c - a.c; }).slice(0, 10);
+    return S.secao({ titulo: 'Itens de maior custo', ajuda: periodoNome() + '. Cor da barra = setor (Buffet em verde-claro).', conteudo: l.length
+      ? S.graficoBarras({ formato: 'moeda', ordenar: false, itens: l.map(function (x) { return { rotulo: x.it.nome, valor: x.c, cor: corItem(x.it) }; }) })
+      : vazio('Sem custo no período.') });
+  }
+
+  function blocoABC() {
+    var abc = S.curvaABC(custoItens(), { valor: function (x) { return x.c; } });
+    var cont = { A: [0, 0], B: [0, 0], C: [0, 0] }, total = 0;
+    abc.forEach(function (x) { cont[x.classe][0]++; cont[x.classe][1] += x.valor; total += x.valor; });
+    var box = el('div');
+    var res = el('div', 'abc-resumo');
+    ['A', 'B', 'C'].forEach(function (k) {
+      var d = el('div'); d.appendChild(el('b', null, 'Classe ' + k + ' · ' + cont[k][0] + ' itens'));
+      d.appendChild(el('span', null, fmt.moeda(cont[k][1]) + ' · ' + fmt.percentual(total ? cont[k][1] / total : 0) + ' do custo'));
+      res.appendChild(d);
+    });
+    box.appendChild(res);
+    var linhas = abc.filter(function (x) { return x.classe === 'A'; }).map(function (x, i) {
+      return { n: i + 1, item: x.item.it.nome, setor: x.item.it.g === C.BUFG ? 'Cozinha (Buffet)' : NOME_SETOR[x.item.it.s], grupo: C.grp(x.item.it.g), custo: x.valor, part: x.participacao, acum: x.acumulado };
+    });
+    box.appendChild(linhas.length ? S.tabela({
+      colunas: [{ id: 'n', rotulo: '#', formato: 'numero' }, { id: 'item', rotulo: 'Item (classe A)' }, { id: 'setor', rotulo: 'Setor' }, { id: 'grupo', rotulo: 'Grupo' },
+                { id: 'custo', rotulo: 'Custo', formato: 'moeda' }, { id: 'part', rotulo: '% do total', formato: 'percentual' }, { id: 'acum', rotulo: '% acumulado', formato: 'percentual' }],
+      linhas: linhas
+    }) : vazio('Sem itens no período.'));
+    return S.secaoExpansivel({ titulo: 'Análise de itens — Curva ABC', ajuda: (st.setor === 'ALL' ? 'Curva única com os itens dos dois setores. ' : '') + periodoNome() + '. Itens ordenados pelo custo: A somam até 80% do custo, B os 15% seguintes, C os 5% finais. Foque a negociação e o controle nos itens A.', conteudo: box });
+  }
+
+  function blocoPorDia() {
+    var A = ativos(), K = mesesSel(), um = K.length === 1, N = um ? M.MI[K[0]].ate : 31, series = [];
+    A.forEach(function (s) {
+      var v = [];
+      for (var j = 0; j < N; j++) {
+        if (um) v.push(M.costDay[s][K[0]][j]);
+        else { var soma = 0, n = 0; K.forEach(function (k) { if (j < M.MI[k].dias) { soma += M.costDay[s][k][j]; n++; } }); v.push(n ? soma / n : 0); }
+      }
+      series.push({ nome: NOME_SETOR[s], cor: COR_SETOR[s], valores: v });
+    });
+    var cats = []; for (var d = 1; d <= N; d++) cats.push(String(d));
+    return S.secaoExpansivel({ titulo: 'Custo por dia', ajuda: um ? 'Custo lançado em cada dia de ' + mesNome(K[0]).toLowerCase() + '.' : 'Média do custo em cada dia do mês, nos meses fechados.',
+      conteudo: S.graficoColunas({ categorias: cats, series: series, formato: 'moeda', altura: 260, largura: 1150, mostrarValores: false }) });
+  }
+
+  function blocoPontos() {
+    var N = [], semPax = M.MESK.filter(function (k) { return !(M.paxOf(k) > 0); });
+    (M.avisosLeitura || []).forEach(function (a) { N.push(['Dado com erro na planilha', a]); });
+    if (semPax.length && st.setor !== 'COZ') N.push(['PAX em branco', 'Nem a planilha da 3 Corações nem a do Café têm as pessoas atendidas em ' + semPax.map(function (k) { return M.MI[k].nome.toLowerCase(); }).join(', ') + '. Sem isso não há custo por pessoa no período.']);
+    M.MESK.filter(function (k) { return M.MI[k].parcial; }).forEach(function (k) {
+      N.push([M.MI[k].nome + ' está parcial', 'Há lançamentos de 1 a ' + M.MI[k].ate + ' de ' + M.MI[k].nome.toLowerCase() + '. Compare esse mês pelo custo médio por dia, não pelo total.']);
+    });
+    if (st.setor !== 'CAFE') {
+      var bi = M.ITEMS.filter(function (i) { return i.s === 'COZ' && i.g === C.BUFG; });
+      if (bi.length) {
+        var f = null, l = null;
+        bi.forEach(function (i) { M.MESK.forEach(function (k) { i.m[k].d.forEach(function (v, j) { if (v > 0) { var o = C.MBYKEY[k][3] * 100 + j + 1; if (f === null || o < f) f = o; if (l === null || o > l) l = o; } }); }); });
+        var fm = function (o) { return String(o % 100).padStart(2, '0') + '/' + String(Math.floor(o / 100)).padStart(2, '0'); };
+        if (f !== null) N.push(['Buffet somado à Cozinha', 'As proteínas do Buffet (de ' + fm(f) + ' a ' + fm(l) + ') entram no custo e nos itens da Cozinha, no grupo Proteínas (Buffet). Meses e dias antes de ' + fm(f) + ' não têm Buffet.']);
+        var sp = bi.filter(function (i) { return M.MESK.some(function (k) { return i.m[k].q > 0 && i.m[k].p <= 0; }); });
+        if (sp.length) N.push(['Buffet sem valor de compra', 'Estes itens têm peso lançado e valor de compra zerado, então o custo deles está em R$ 0: ' + sp.map(function (i) { var q = M.MESK.reduce(function (a, k) { return a + (i.m[k].p <= 0 ? i.m[k].q : 0); }, 0); return i.nome + ' (' + fmt.numero(q, 1) + ' kg)'; }).join(', ') + '.']);
+        var mg = M.ITEMS.filter(function (i) { return i.s === 'COZ' && i.bfc; });
+        if (mg.length) N.push(['Itens unificados com o Buffet', mg.map(function (i) { return i.nome; }).join(', ') + ': os lançamentos da Cozinha e do Buffet estão somados em um só item.']);
+      }
+    }
+    var ul = el('ul', 'pontos');
+    N.forEach(function (n) { var li = el('li'); li.appendChild(el('b', null, n[0] + '. ')); li.appendChild(document.createTextNode(n[1])); ul.appendChild(li); });
+    return S.secao({ titulo: 'Pontos de atenção', conteudo: N.length ? ul : vazio('Nenhum ponto de atenção.') });
+  }
+
+  /* ================= visão 3 Corações ================= */
+  function corProds() { return [0, 1, 2, 3].filter(function (i) { return M.COR.some(function (m) { return m.kg[i] > 0; }); }); }
+  function desenharCor() {
+    if (!M.COR.length) { main.appendChild(el('p', 'estado', 'Sem dados na planilha da 3 Corações.')); return; }
+    var m = M.corM(st.corMes), pr = corProds(), kg = m.kg.reduce(function (a, b) { return a + b; }, 0), cpp = M.corCpp(m);
+    var nomeM = m.nome + (m.parcial ? ' (1 a ' + m.ate + ')' : '');
+    main.appendChild(S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Custo do mês', valor: m.custo, cor: COR_SETOR.COR, ajuda: nomeM + '.' }),
+      S.cartaoResumo({ rotulo: 'Custo por pessoa (PAX)', valor: cpp > 0 ? cpp : null, cor: COR_SETOR.COR, ajuda: 'Custo ÷ PAX do mês.' }),
+      S.cartaoResumo({ rotulo: 'PAX no mês', valor: m.pax > 0 ? m.pax : null, formato: 'numero', cor: 'var(--cor-neutro)' }),
+      S.cartaoResumo({ rotulo: 'Consumo no mês', valor: kg, formato: function (v) { return fmt.numero(v, 1) + ' kg'; }, cor: 'var(--cor-neutro)',
+        ajuda: pr.map(function (i) { return C.PROD[i] + ': ' + fmt.numero(m.kg[i], 1) + ' kg'; }).join('\n') })
+    ]));
+    var cats = M.COR.map(function (x) { return x.k + (x.parcial ? ' (1–' + x.ate + ')' : ''); });
+    var l1 = el('div', 'duas');
+    l1.appendChild(S.secao({ titulo: 'Custo mensal', conteudo: S.graficoColunas({ categorias: cats, series: [{ nome: '3 Corações', cor: COR_SETOR.COR, valores: M.COR.map(function (x) { return x.custo; }) }], formato: 'moeda', altura: 240, mostrarValores: false }) }));
+    l1.appendChild(S.secao({ titulo: 'Custo por pessoa (PAX)', conteudo: S.graficoColunas({ categorias: cats, series: [{ nome: 'Custo por PAX', cor: COR_SETOR.COR, valores: M.COR.map(M.corCpp) }], formato: 'moeda', altura: 240, mostrarValores: false }) }));
+    main.appendChild(l1);
+    var tot = { pax: 0, custo: 0, kg: [0, 0, 0, 0] }, clo = M.COR.filter(function (x) { return !x.parcial; });
+    var linhas = M.COR.map(function (x) {
+      if (!x.parcial) { tot.pax += x.pax; tot.custo += x.pax > 0 ? x.custo : 0; x.kg.forEach(function (v, i) { tot.kg[i] += v; }); }
+      var o = { mes: x.nome + (x.parcial ? ' (1–' + x.ate + ')' : ''), pax: x.pax > 0 ? x.pax : null, custo: x.custo, cpp: M.corCpp(x) > 0 ? M.corCpp(x) : null };
+      pr.forEach(function (i) { o['kg' + i] = x.kg[i]; });
+      return o;
+    });
+    var rod = { mes: clo.length > 1 ? clo[0].k + '–' + clo[clo.length - 1].k : (clo[0] ? clo[0].k : ''), pax: tot.pax, custo: tot.custo, cpp: tot.pax > 0 ? tot.custo / tot.pax : null };
+    pr.forEach(function (i) { rod['kg' + i] = tot.kg[i]; });
+    var kg1 = function (v) { return fmt.numero(v, 1); };
+    main.appendChild(S.secao({ titulo: 'Resumo mensal da 3 Corações', ajuda: 'Quilos por produto, custo e custo por PAX. O total considera só os meses fechados.', conteudo: S.tabela({
+      colunas: [{ id: 'mes', rotulo: 'Mês' }, { id: 'pax', rotulo: 'PAX', formato: 'numero' }]
+        .concat(pr.map(function (i) { return { id: 'kg' + i, rotulo: C.PROD[i] + ' (kg)', formato: kg1 }; }))
+        .concat([{ id: 'custo', rotulo: 'Custo', formato: 'moeda' }, { id: 'cpp', rotulo: 'Custo por PAX', formato: 'moeda' }]),
+      linhas: linhas, rodape: rod }) }));
+    var dias = m.d.slice(0, m.ate);
+    main.appendChild(S.secaoExpansivel({ titulo: 'Custo por dia', ajuda: nomeM + ': custo lançado em cada dia.', conteudo: S.graficoColunas({
+      categorias: dias.map(function (r, j) { return String(j + 1); }), series: [{ nome: '3 Corações', cor: COR_SETOR.COR, valores: dias.map(function (r) { return r[5]; }) }],
+      formato: 'moeda', altura: 240, largura: 1150, mostrarValores: false }) }));
+    var notas = [], gaps = [];
+    M.COR.forEach(function (x) { x.d.slice(0, x.ate).forEach(function (r, j) { if (r[0] > 0 && r[5] <= 0) gaps.push(String(j + 1).padStart(2, '0') + '/' + String(C.MBYKEY[x.k][3]).padStart(2, '0')); }); });
+    if (gaps.length) notas.push(['Dias com PAX e sem consumo lançado', gaps.join(', ') + '.']);
+    M.COR.forEach(function (x) { var p = M.D.pax[x.k]; if (p && p.total > 0 && x.pax > 0 && Math.abs(p.total - x.pax) > 0.5) notas.push(['PAX diferente entre planilhas', x.nome + ': ' + fmt.numero(x.pax) + ' na planilha da 3 Corações e ' + fmt.numero(p.total) + ' na do Café.']); });
+    if (m.parcial) notas.push([m.nome + ' está parcial', 'Há lançamentos de 1 a ' + m.ate + '.']);
+    var ul = el('ul', 'pontos');
+    notas.forEach(function (n) { var li = el('li'); li.appendChild(el('b', null, n[0] + '. ')); li.appendChild(document.createTextNode(n[1])); ul.appendChild(li); });
+    main.appendChild(S.secao({ titulo: 'Pontos de atenção', conteudo: notas.length ? ul : vazio('Nenhum ponto de atenção.') }));
+  }
+
+  /* ---------- montagem ---------- */
+  function add(b) { if (b) main.appendChild(b); }
+  function desenhar() {
+    main.innerHTML = '';
+    if (!st.mes || (st.mes !== 'ACUM' && !M.MI[st.mes])) { var c = M.closedList(); st.mes = c[c.length - 1]; }
+    if (M.COR.length && !M.corM(st.corMes)) {
+      // abre no último mês da 3 Corações com custo lançado (se nenhum tiver, no último mês)
+      var comCusto = M.COR.filter(function (x) { return x.custo > 0; });
+      st.corMes = (comCusto.length ? comCusto[comCusto.length - 1] : M.COR[M.COR.length - 1]).k;
+    }
+    add(blocoFiltros());
+    if (st.setor === 'COR') { desenharCor(); return; }
+    add(blocoIndicadores());
+    add(blocoMudou());
+    add(blocoResumo());
+    add(blocoPorPessoa());
+    add(blocoMensalGrupo());
+    add(blocoBuffet());
+    add(blocoForaDoNormal());
+    add(blocoMaiorCusto());
+    add(blocoABC());
+    add(blocoPorDia());
+    add(blocoPontos());
+  }
+
+  async function carregar() {
+    M = await C.carregar();
+    window.__consumo = M; // para conferência
+    desenhar();
+  }
+  carregar().catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('estado');
+    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler as planilhas: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>

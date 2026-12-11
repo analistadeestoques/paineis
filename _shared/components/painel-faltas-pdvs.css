@@ -1,0 +1,10 @@
+/* Estilos da tela dos painéis de Faltas PDVs (Portal Beach e Shangrila). */
+.duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+@media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+.sb-secao-corpo .sb-filtro { margin-bottom: var(--esp-3); }
+.grade-dias th, .grade-dias td { min-width: 58px; }
+.grade-dias th:first-child, .grade-dias td:first-child { min-width: 200px; position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+.grade-dias tr.sb-grupo td:first-child { background: var(--fundo); }
+.estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
+.estado.erro { color: var(--cor-falta); }
+.vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }

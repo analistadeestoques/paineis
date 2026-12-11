@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Design tokens — Rede Soberano
+   Paleta aprovada em 11/12/2026: BASE COMUM (significado fixo, igual em todos
+   os painéis) + IDENTIDADE de cada painel (ativada pela classe no <body>).
+   Ex.: <body class="sb-painel painel-faltas-portal-beach">
+   ========================================================================== */
+:root {
+  /* ---- Base comum: significado fixo em TODOS os painéis ---- */
+  --cor-falta:   #C8553D;  /* falta, perda, ruim, negativo */
+  --cor-sobra:   #2A9D8F;  /* sobra, bom, positivo */
+  --cor-atencao: #E9A23B;  /* atenção, faixa intermediária */
+  --cor-neutro:  #3D4F63;  /* total, saldo neutro, markup */
+
+  --cor-positivo: var(--cor-sobra);
+  --cor-negativo: var(--cor-falta);
+
+  /* Identidade padrão (sobrescrita pela classe do painel) */
+  --cor-identidade: var(--cor-neutro);
+  --cor-destaque:   var(--cor-identidade);  /* botão Atualizar, foco, links */
+
+  /* Séries genéricas (cada painel sobrescreve com as suas) */
+  --serie-1: var(--cor-identidade);
+  --serie-2: #7A8CA3;
+  --serie-3: #A9927D;
+  --serie-4: #6B8F71;
+  --serie-5: #9C7FA6;
+
+  /* Neutros (fundo, texto, bordas) */
+  --fundo:        #F4F6F8;
+  --superficie:   #FFFFFF;
+  --borda:        #E1E5EA;
+  --texto:        #1E2329;
+  --texto-suave:  #5B6470;
+  --grade:        #EEF0F3;
+
+  /* Tipografia */
+  --fonte: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --fs-titulo-painel: 1.5rem;
+  --fs-titulo-secao:  1.05rem;
+  --fs-valor-cartao:  1.75rem;
+  --fs-base:          0.95rem;
+  --fs-pequeno:       0.8rem;
+
+  /* Espaçamento e forma */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --raio:  8px;
+  --sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+}
+
+/* ---- Identidade de cada painel ---- */
+
+/* Recalcula o destaque no elemento do painel; sem isto ele ficaria preso ao valor da raiz. */
+[class*="painel-"] { --cor-destaque: var(--cor-identidade); }
+
+/* Consumo por Setor — Portal Beach */
+.painel-consumo {
+  --cor-identidade: #8C5A3C;
+  --cor-cafe-confeitaria: #8C5A3C;
+  --cor-3-coracoes:       #A23B4C;
+  --cor-cozinha:          #5E7A2E;
+  --cor-buffet:           #A9BD6E;  /* mesma família da Cozinha (somados) */
+  --serie-1: var(--cor-cafe-confeitaria);
+  --serie-2: var(--cor-3-coracoes);
+  --serie-3: var(--cor-cozinha);
+  --serie-4: var(--cor-buffet);
+}
+
+/* Faltas PDVs — Portal Beach */
+.painel-faltas-portal-beach {
+  --cor-identidade: #1F6F8B;
+  --cor-bar-piscina: #3BA3C4;
+  --cor-cozinha:     #8E6C4A;
+  --serie-1: var(--cor-bar-piscina);
+  --serie-2: var(--cor-cozinha);
+}
+
+/* Faltas PDVs — Shangrila */
+.painel-faltas-shangrila {
+  --cor-identidade: #5B4B8A;
+  --cor-bar-piscina: #3BA3C4;
+  --cor-recepcao:    #8A7FB8;
+  --serie-1: var(--cor-bar-piscina);
+  --serie-2: var(--cor-recepcao);
+}
+
+/* Faltas PDV — Motéis (Status + Diamond) */
+.painel-moteis {
+  --cor-identidade: #5B6470;
+  --cor-status:          #8E2C48;
+  --cor-diamond:         #2F5DA8;
+  --cor-moteis-geral:    #5B6470;
+  --cor-almoxarifado:    #7D8B99;
+  --cor-conferencia-pdv: #C9A227;
+  --serie-1: var(--cor-status);
+  --serie-2: var(--cor-diamond);
+  --serie-3: var(--cor-moteis-geral);
+}
+
+/* Cancelamentos — Portal Beach (uma cor + escala para a tabela atendente x motivo) */
+.painel-cancelamentos {
+  --cor-identidade: #B5446E;
+  --cor-cancelado:  #B5446E;
+  --escala-1: #F2D3E0;
+  --escala-2: #D98AAB;
+  --escala-3: #B5446E;
+  --escala-4: #6E1F40;
+  --serie-1: var(--cor-cancelado);
+}
+
+/* Vendas Di Pietra & Paletitas */
+.painel-di-pietra-paletitas {
+  --cor-identidade: #6B3FA0;
+  --cor-di-pietra:  #6B3FA0;
+  --cor-paletitas:  #E0A100;
+  --cor-lucro:      var(--cor-sobra);
+  --cor-markup:     var(--cor-neutro);
+  --serie-1: var(--cor-di-pietra);
+  --serie-2: var(--cor-paletitas);
+}
+
+/* A la carte — Portal Beach (semáforo de rendimento = base comum) */
+.painel-a-la-carte {
+  --cor-identidade: #3D4F63;
+  --cor-rend-bom:     var(--cor-sobra);    /* >= 80% */
+  --cor-rend-atencao: var(--cor-atencao);  /* 70% a 80% */
+  --cor-rend-ruim:    var(--cor-falta);    /* < 70% */
+  --serie-1: #7A8CA3;  /* marcas: tons suaves */
+  --serie-2: #A9927D;
+  --serie-3: #6B8F71;
+  --serie-4: #9C7FA6;
+}

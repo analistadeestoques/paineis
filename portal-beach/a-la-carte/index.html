@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A la carte — Portal Beach</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+  .legenda-semaforo { display: flex; flex-wrap: wrap; gap: var(--esp-4); font-size: var(--fs-pequeno); color: var(--texto-suave); margin-top: var(--esp-3); }
+  .legenda-semaforo i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
+  .estado.erro { color: var(--cor-falta); }
+  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+</style>
+</head>
+<body class="sb-painel painel-a-la-carte">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo a planilha do Google Drive…</p>
+</main>
+
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, fmt = S.formato;
+  var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var LIM_BOM = 0.8, LIM_RUIM = 0.7;   // faixas de rendimento do painel aprovado
+  var LOTES = [];
+  var st = { mes: 'ALL', porcao: 'ALL' };
+  var main = document.getElementById('conteudo');
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function vazio(t) { return el('p', 'vazio', t); }
+  function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase(); }
+  function nome(s) { s = String(s == null ? '' : s).trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function corRend(r) { return r >= LIM_BOM ? 'var(--cor-rend-bom)' : r >= LIM_RUIM ? 'var(--cor-rend-atencao)' : 'var(--cor-rend-ruim)'; }
+  function nomeMes(k) { return MESES[+k.slice(5) - 1] + '/' + k.slice(0, 4); }
+  /* datas: 'aaaa-mm-dd' (do endpoint) ou 'dd/mm/aa(aa)' digitado como texto */
+  function dataIso(v) {
+    if (v == null || v === '') return null;
+    var s = String(v).trim(), m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return m[1] + '-' + m[2] + '-' + m[3];
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(s))) { var y = +m[3] < 100 ? 2000 + (+m[3]) : +m[3]; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); }
+    return null;
+  }
+
+  /* ---------- leitura: uma linha por lote; colunas pelo nome do cabeçalho ---------- */
+  function lerLotes(rows) {
+    var h = (rows[0] || []).map(norm);
+    function col(re) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; }
+    var c = { data: col(/^DATA$/), prot: col(/^PROTEINA$/), marca: col(/^MARCA$/), bruto: col(/^PESO BRUTO/), liq: col(/^PESO LIQUIDO/),
+              rend: col(/^RENDIMENTO/), porcao: col(/^PORCAO PRODUZIDA/), qtd: col(/^QTDE\s+PRODUZIDA/), preco: col(/^VLR\.? ULT\.? COMPRA/) };
+    var out = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i] || [], prot = String(r[c.prot] == null ? '' : r[c.prot]).trim();
+      if (!prot) continue;
+      var bruto = fmt.lerNumeroBR(r[c.bruto]), liq = fmt.lerNumeroBR(r[c.liq]);
+      if (!(bruto > 0) || liq === null) continue;                      // lote sem pesos não entra
+      var preco = fmt.lerNumeroBR(r[c.preco]) || 0, marca = String(r[c.marca] == null ? '' : r[c.marca]).trim();
+      out.push({
+        linha: i + 1, data: dataIso(r[c.data]), prot: nome(prot), marca: marca ? nome(marca) : 'Sem marca',
+        porcao: String(r[c.porcao] == null ? '' : r[c.porcao]).trim(), bruto: bruto, liq: liq,
+        rendPlanilha: fmt.lerNumeroBR(r[c.rend]), qtd: fmt.lerNumeroBR(r[c.qtd]) || 0, preco: preco,
+        perdaKg: bruto - liq, perdaRs: (bruto - liq) * preco
+      });
+    }
+    return out;
+  }
+
+  function sel() { return LOTES.filter(function (x) { return (st.mes === 'ALL' || (x.data && x.data.slice(0, 7) === st.mes)) && (st.porcao === 'ALL' || x.porcao === st.porcao); }); }
+  function rendimentoPor(l, campo) {
+    var o = {};
+    l.forEach(function (x) { var g = o[x[campo]] || (o[x[campo]] = { rotulo: x[campo], b: 0, l: 0, n: 0 }); g.b += x.bruto; g.l += x.liq; g.n++; });
+    return Object.keys(o).map(function (k) { var g = o[k]; g.valor = g.b > 0 ? g.l / g.b : 0; return g; }).sort(function (a, b) { return b.valor - a.valor; });
+  }
+
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'A la carte — Portal Beach',
+    ajuda: 'Rendimento = peso líquido ÷ peso bruto, somando os lotes (um lote grande pesa mais que um pequeno).\n' +
+           'Faixas: bom a partir de 80%, atenção de 70% a 80%, ruim abaixo de 70%.\n' +
+           'Perda = peso bruto − peso líquido (limpeza + degelo). Perda em R$ = peso perdido × valor da última compra.\n' +
+           'Fonte: planilha 2026_A_LA_CARTE_PORTAL_BEACH (a aba QTDE_A_PRODUZIR não é usada).',
+    onAtualizar: carregar
+  }));
+
+  function blocoFiltros() {
+    var meses = Array.from(new Set(LOTES.map(function (x) { return x.data ? x.data.slice(0, 7) : null; }).filter(Boolean))).sort();
+    var porcoes = Array.from(new Set(LOTES.map(function (x) { return x.porcao; }).filter(Boolean))).sort();
+    return S.filtroTopo({
+      filtros: [
+        { id: 'mes', rotulo: 'Mês', valor: st.mes, opcoes: [{ valor: 'ALL', rotulo: 'Todos os meses' }].concat(meses.map(function (k) { return { valor: k, rotulo: nomeMes(k) }; })) },
+        { id: 'porcao', rotulo: 'Porção', valor: st.porcao, opcoes: [{ valor: 'ALL', rotulo: 'Todas as porções' }].concat(porcoes.map(function (p) { return { valor: p, rotulo: p }; })) }
+      ],
+      onChange: function (v) { st.mes = v.mes; st.porcao = v.porcao; desenhar(); }
+    });
+  }
+
+  function blocoCartoes() {
+    var l = sel(), b = 0, q = 0, perdaRs = 0;
+    l.forEach(function (x) { b += x.bruto; q += x.liq; perdaRs += x.perdaRs; });
+    var rend = b > 0 ? q / b : null;
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Rendimento médio', valor: rend, formato: 'percentual', cor: rend === null ? 'var(--cor-neutro)' : corRend(rend),
+        ajuda: 'Peso líquido ÷ peso bruto de todos os lotes do filtro: ' + fmt.numero(q, 1) + ' kg ÷ ' + fmt.numero(b, 1) + ' kg.' }),
+      S.cartaoResumo({ rotulo: 'Perda total', valor: b - q, formato: function (v) { return fmt.numero(v, 1) + ' kg'; }, cor: 'var(--cor-falta)' }),
+      S.cartaoResumo({ rotulo: 'Perda em R$', valor: perdaRs, cor: 'var(--cor-falta)', ajuda: 'Peso perdido × valor da última compra de cada lote.' }),
+      S.cartaoResumo({ rotulo: 'Lotes', valor: l.length, formato: 'numero', cor: 'var(--cor-neutro)' })
+    ]);
+  }
+
+  function legenda() {
+    var d = el('div', 'legenda-semaforo');
+    [['var(--cor-rend-bom)', 'Bom: 80% ou mais'], ['var(--cor-rend-atencao)', 'Atenção: 70% a 80%'], ['var(--cor-rend-ruim)', 'Ruim: abaixo de 70%']].forEach(function (x) {
+      var s = el('span'), i = el('i'); i.style.background = x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); d.appendChild(s);
+    });
+    return d;
+  }
+  function barras(grupos) {
+    if (!grupos.length) return vazio('Sem lotes neste filtro.');
+    var box = el('div');
+    box.appendChild(S.graficoBarras({ formato: 'percentual', ordenar: false, itens: grupos.map(function (g) { return { rotulo: g.rotulo + ' (' + g.n + (g.n === 1 ? ' lote)' : ' lotes)'), valor: g.valor, cor: corRend(g.valor) }; }) }));
+    box.appendChild(legenda());
+    return box;
+  }
+
+  function blocoRankings() {
+    var l = sel(), box = el('div', 'duas');
+    box.appendChild(S.secao({ titulo: 'Rendimento por proteína', ajuda: 'Do maior para o menor rendimento. Entre parênteses, quantos lotes.', conteudo: barras(rendimentoPor(l, 'prot')) }));
+    box.appendChild(S.secao({ titulo: 'Rendimento por marca', ajuda: 'Do maior para o menor rendimento. Lotes sem marca na planilha aparecem como "Sem marca".', conteudo: barras(rendimentoPor(l, 'marca')) }));
+    return box;
+  }
+
+  function blocoLotes() {
+    var l = sel().slice().sort(function (a, b) { return (a.data || '') < (b.data || '') ? -1 : (a.data || '') > (b.data || '') ? 1 : a.linha - b.linha; });
+    var kg = function (v) { return fmt.numero(v, 2); };
+    return S.tabelaExpansivel({
+      titulo: 'Lotes',
+      ajuda: 'Cada linha é um lote. Pesos e quantidade são os da planilha; rendimento = líquido ÷ bruto.',
+      colunas: [
+        { id: 'dataTxt', rotulo: 'Data', alinhar: 'centro' }, { id: 'prot', rotulo: 'Proteína' }, { id: 'marca', rotulo: 'Marca' }, { id: 'porcao', rotulo: 'Porção' },
+        { id: 'bruto', rotulo: 'Bruto (kg)', formato: kg }, { id: 'liq', rotulo: 'Líquido (kg)', formato: kg },
+        { id: 'rend', rotulo: 'Rendimento', formato: 'percentual' }, { id: 'perdaRs', rotulo: 'Perda (R$)', formato: 'moeda' }, { id: 'qtd', rotulo: 'Porções', formato: 'numero' }
+      ],
+      linhas: l.map(function (x) { return { dataTxt: x.data ? fmt.data(x.data) : '—', prot: x.prot, marca: x.marca, porcao: x.porcao, bruto: x.bruto, liq: x.liq, rend: x.liq / x.bruto, perdaRs: x.perdaRs, qtd: x.qtd }; })
+    });
+  }
+
+  function desenhar() {
+    main.innerHTML = '';
+    main.appendChild(blocoFiltros());
+    main.appendChild(blocoCartoes());
+    main.appendChild(blocoRankings());
+    main.appendChild(blocoLotes());
+  }
+
+  async function carregar() {
+    var d = await S.planilha.lerFonte('a-la-carte');
+    var abas = d.arquivos[0].abas, nomeAba = Object.keys(abas).filter(function (n) { return norm(n) === 'A_LA_CARTE'; })[0] || Object.keys(abas)[0];
+    LOTES = lerLotes(abas[nomeAba]);
+    window.__lotes = LOTES; // para conferência
+    desenhar();
+  }
+  carregar().catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('estado');
+    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler a planilha: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>

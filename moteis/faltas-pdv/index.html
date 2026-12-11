@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faltas PDV — Motéis</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+  .sb-secao-corpo .sb-filtro { margin-bottom: var(--esp-3); }
+  .sub-graf { font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; margin: 0 0 var(--esp-2); }
+  .estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
+  .estado.erro { color: var(--cor-falta); }
+  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+</style>
+</head>
+<body class="sb-painel painel-moteis">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo a planilha do Google Drive…</p>
+</main>
+
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="moteis-leitura.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, M = S.faltasMoteis, fmt = S.formato;
+  var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var COR = { 'Status Motel': 'var(--cor-status)', 'Diamond Motel': 'var(--cor-diamond)' };
+
+  var DADOS = {};
+  var st = { motel: 'ALL', mes: null, grupo: 'ALL', dia: null, saldoAberto: false };
+  var main = document.getElementById('conteudo');
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function vazio(txt) { return el('p', 'vazio', txt); }
+  function nomeMes(k) { return MESES[+k.slice(5) - 1] + '/' + k.slice(0, 4); }
+  function mesCurto(k) { return MESES[+k.slice(5) - 1].slice(0, 3) + '/' + k.slice(0, 4); }
+  function datas() { return Object.keys(DADOS).sort(); }
+  function meses() { var o = {}; datas().forEach(function (d) { o[d.slice(0, 7)] = true; }); return Object.keys(o).sort(); }
+  function doMotel(l, motel) { motel = motel || st.motel; return motel === 'ALL' ? l : l.filter(function (x) { return x.motel === motel; }); }
+  function doGrupo(l) { return st.grupo === 'ALL' ? l : l.filter(function (x) { return x.grupo === st.grupo; }); }
+  function filtra(l) { return doGrupo(doMotel(l)); }
+  function datasDoMes() { return datas().filter(function (d) { return st.mes === 'ALL' || d.slice(0, 7) === st.mes; }); }
+  function linhasDoPeriodo(motel) {
+    var o = [];
+    datasDoMes().forEach(function (d) { doGrupo(doMotel(DADOS[d], motel)).forEach(function (x) { o.push(x); }); });
+    return o;
+  }
+  /* Contagem "completa": algum motel (dentro do filtro) com pelo menos metade dos produtos conferidos. */
+  function completa(d) {
+    return M.MOTEIS.some(function (m) {
+      var l = doMotel(DADOS[d]).filter(function (x) { return x.motel === m; });
+      return l.length && l.filter(M.conferido).length >= l.length / 2;
+    });
+  }
+  /* Posição: última contagem completa do período (se nenhuma, a última). */
+  function posicao() { var d = datasDoMes(); for (var i = d.length - 1; i >= 0; i--) { if (completa(d[i])) return d[i]; } return d[d.length - 1]; }
+
+  /* ---------- cabeçalho ---------- */
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'Faltas PDV — Motéis',
+    ajuda: 'Almoxarifado: coluna Almoxarifado da contagem.\nPDV: coluna PDV da planilha.\n' +
+           'Diferença: PDV menos Sismotel. Negativa é falta, positiva é sobra. R$ = diferença × valor unitário.\n' +
+           'Produto com PDV ou Sismotel em branco não entra em faltas nem sobras.\n' +
+           'Fonte: planilha 2027_CONFERENCIA_ESTOQUES_MOTEIS (abas STATUS_MOTEL e DIAMOND_MOTEL). A data de cada contagem fica na linha 1, sobre o bloco.',
+    onAtualizar: carregar
+  }));
+
+  /* ---------- blocos ---------- */
+  function blocoFiltros() {
+    var grupos = {}; datas().forEach(function (d) { DADOS[d].forEach(function (x) { grupos[x.grupo] = true; }); });
+    return S.filtroTopo({
+      filtros: [
+        { id: 'motel', rotulo: 'Motel', valor: st.motel, opcoes: [{ valor: 'ALL', rotulo: 'Motéis' }].concat(M.MOTEIS.map(function (m) { return { valor: m, rotulo: m }; })) },
+        { id: 'mes', rotulo: 'Mês', valor: st.mes, opcoes: [{ valor: 'ALL', rotulo: 'Todos os meses' }].concat(meses().map(function (k) { return { valor: k, rotulo: nomeMes(k) }; })) },
+        { id: 'grupo', rotulo: 'Grupo', valor: st.grupo, opcoes: [{ valor: 'ALL', rotulo: 'Todos os grupos' }].concat(Object.keys(grupos).sort().map(function (g) { return { valor: g, rotulo: g }; })) }
+      ],
+      onChange: function (v) { st.motel = v.motel; st.mes = v.mes; st.grupo = v.grupo; st.dia = null; desenhar(); }
+    });
+  }
+
+  function blocoCartoes() {
+    var a = M.soma(linhasDoPeriodo());
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Faltas', valor: a.f, cor: 'var(--cor-falta)' }),
+      S.cartaoResumo({ rotulo: 'Sobras', valor: a.s, cor: 'var(--cor-sobra)' }),
+      S.cartaoResumo({ rotulo: 'Saldo', valor: a.s - a.f, corPorSinal: true, ajuda: 'Saldo = sobras − faltas, nas conferências do período.' })
+    ]);
+  }
+
+  function blocoPosicao() {
+    var ult = posicao(), l = filtra(DADOS[ult] || []);
+    function valor(campo) { var v = 0; l.forEach(function (x) { if (x[campo] !== null) v += x[campo] * x.vlr; }); return v; }
+    var quando = 'Posição na última contagem do período (' + fmt.data(ult) + ')';
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Saldo do Almoxarifado', valor: valor('alm'), cor: 'var(--cor-almoxarifado)', ajuda: quando + ': quantidade do Almoxarifado × valor unitário.' }),
+      S.cartaoResumo({ rotulo: 'Saldo do PDV', valor: valor('pdv'), cor: 'var(--cor-conferencia-pdv)', ajuda: quando + ': quantidade do PDV × valor unitário.' })
+    ]);
+  }
+
+  function blocoMensal() {
+    var ks = meses(), F = [], Sv = [];
+    ks.forEach(function (k) {
+      var l = []; datas().filter(function (d) { return d.slice(0, 7) === k; }).forEach(function (d) { filtra(DADOS[d]).forEach(function (x) { l.push(x); }); });
+      var a = M.soma(l); F.push(a.f); Sv.push(a.s);
+    });
+    return S.secao({
+      titulo: 'Acompanhamento mensal das conferências',
+      ajuda: 'Soma das conferências de cada mês, pela data da contagem na planilha. Segue os filtros de motel e grupo.',
+      conteudo: S.graficoColunas({
+        categorias: ks.map(mesCurto),
+        series: [{ nome: 'Faltas', cor: 'var(--cor-falta)', valores: F }, { nome: 'Sobras', cor: 'var(--cor-sobra)', valores: Sv }],
+        formato: 'moeda', altura: 240, largura: 1150
+      })
+    });
+  }
+
+  function blocoComparacao() {
+    var por = M.MOTEIS.map(function (m) { return { m: m, a: M.soma(linhasDoPeriodo(m)) }; });
+    var box = el('div', 'duas');
+    var g1 = el('div'); g1.appendChild(el('p', 'sub-graf', 'Quanto faltou e sobrou'));
+    g1.appendChild(S.graficoColunas({
+      categorias: ['Faltas', 'Sobras', 'Saldo'],
+      series: por.map(function (x) { return { nome: x.m, cor: COR[x.m], valores: [x.a.f, x.a.s, x.a.s - x.a.f] }; }),
+      formato: 'moeda', altura: 230
+    }));
+    var g2 = el('div'); g2.appendChild(el('p', 'sub-graf', 'Quantos lançamentos têm diferença'));
+    g2.appendChild(S.graficoColunas({
+      categorias: ['Com falta', 'Com sobra', 'Sem diferença'],
+      series: por.map(function (x) { return { nome: x.m, cor: COR[x.m], valores: [x.a.cf, x.a.cs, x.a.c0] }; }),
+      formato: 'numero', altura: 230
+    }));
+    box.appendChild(g1); box.appendChild(g2);
+    return S.secao({ titulo: 'Comparação entre os motéis', ajuda: 'Compara os dois motéis no período e grupo escolhidos, independente do filtro de motel.', conteudo: box });
+  }
+
+  function ranking(falta) {
+    var by = {};
+    linhasDoPeriodo().filter(M.conferido).forEach(function (x) {
+      var d = x.pdv - x.sis; if (!d || (falta ? d > 0 : d < 0)) return;
+      var o = by[x.item] || (by[x.item] = { rotulo: x.item, valor: 0 });
+      o.valor += Math.abs(d) * x.vlr;
+    });
+    var l = Object.keys(by).map(function (k) { return by[k]; }).filter(function (o) { return o.valor > 0; })
+      .sort(function (a, b) { return b.valor - a.valor; }).slice(0, 10);
+    return S.secao({
+      titulo: falta ? 'Itens que mais faltam' : 'Itens que mais sobram',
+      conteudo: l.length ? S.graficoBarras({ itens: l, cor: falta ? 'var(--cor-falta)' : 'var(--cor-sobra)', formato: 'moeda', ordenar: false })
+                         : vazio(falta ? 'Nenhuma falta nesse filtro.' : 'Nenhuma sobra nesse filtro.')
+    });
+  }
+
+  function blocoSaldo() {
+    var ds = datasDoMes();
+    if (!st.dia || ds.indexOf(st.dia) < 0) st.dia = posicao();
+    var conteudo = el('div');
+    conteudo.appendChild(S.filtroTopo({
+      filtros: [{ id: 'dia', rotulo: 'Data da contagem', valor: st.dia, opcoes: ds.slice().reverse().map(function (d) { return { valor: d, rotulo: fmt.data(d) }; }) }],
+      onChange: function (v) { st.dia = v.dia; st.saldoAberto = true; trocar('saldo', blocoSaldo()); }
+    }));
+    var todos = st.motel === 'ALL';
+    var linhas = filtra(DADOS[st.dia] || []).map(function (x) {
+      var conf = M.conferido(x), d = conf ? x.pdv - x.sis : null;
+      return { grupo: x.grupo, produto: x.item, motel: x.motel.replace(' Motel', ''), vlr: x.vlr,
+               aq: x.alm, av: x.alm === null ? null : x.alm * x.vlr, pdv: x.pdv, sis: x.sis, dif: d, difv: d === null ? null : d * x.vlr };
+    });
+    var ordemGrupo = []; linhas.forEach(function (l) { if (ordemGrupo.indexOf(l.grupo) < 0) ordemGrupo.push(l.grupo); });
+    linhas.sort(function (a, b) { return ordemGrupo.indexOf(a.grupo) - ordemGrupo.indexOf(b.grupo) || (a.produto < b.produto ? -1 : a.produto > b.produto ? 1 : 0) || (a.motel < b.motel ? -1 : 1); });
+    var cols = [{ id: 'produto', rotulo: 'Produto' }];
+    if (todos) cols.push({ id: 'motel', rotulo: 'Motel' });
+    cols = cols.concat([
+      { id: 'vlr', rotulo: 'Valor unit.', formato: 'moeda' },
+      { id: 'aq', rotulo: 'Qtde', formato: 'numero' },
+      { id: 'av', rotulo: 'Valor total', formato: 'moeda' },
+      { id: 'pdv', rotulo: 'PDV', formato: 'numero' },
+      { id: 'sis', rotulo: 'Sismotel', formato: 'numero' },
+      { id: 'dif', rotulo: 'Diferença', formato: 'numero', sinal: true },
+      { id: 'difv', rotulo: 'Diferença R$', formato: 'moeda', sinal: true }
+    ]);
+    conteudo.appendChild(linhas.length ? S.tabela({
+      grupoColunas: [{ span: todos ? 3 : 2 }, { rotulo: 'Almoxarifado', span: 2 }, { rotulo: 'Conferência do PDV', span: 4 }],
+      colunas: cols, linhas: linhas, agruparPor: 'grupo'
+    }) : vazio('Sem produtos nessa contagem.'));
+    var s = S.secaoExpansivel({
+      titulo: 'Saldo por produto',
+      ajuda: 'A coluna Motel aparece quando o filtro está em "Motéis". Diferença em branco = produto sem conferência (PDV ou Sismotel em branco).',
+      conteudo: conteudo, aberta: st.saldoAberto
+    });
+    s.dataset.bloco = 'saldo';
+    s.querySelector('.sb-expansivel-cabeca').addEventListener('click', function () { st.saldoAberto = !s.corpo.hidden; });
+    return s;
+  }
+
+  function trocar(nome, novo) { var v = main.querySelector('[data-bloco="' + nome + '"]'); if (v) v.replaceWith(novo); }
+
+  function desenhar() {
+    main.innerHTML = '';
+    if (!datas().length) {
+      main.appendChild(el('p', 'estado', 'Ainda não há contagens com data na planilha 2027_CONFERENCIA_ESTOQUES_MOTEIS. O painel mostra os números assim que a primeira contagem for preenchida, com a data na linha 1, sobre o bloco.'));
+      return;
+    }
+    if (!st.mes || (st.mes !== 'ALL' && meses().indexOf(st.mes) < 0)) st.mes = meses()[meses().length - 1];
+    main.appendChild(blocoFiltros());
+    main.appendChild(blocoCartoes());
+    main.appendChild(blocoPosicao());
+    main.appendChild(blocoMensal());
+    main.appendChild(blocoComparacao());
+    var l2 = el('div', 'duas'); l2.appendChild(ranking(true)); l2.appendChild(ranking(false)); main.appendChild(l2);
+    main.appendChild(blocoSaldo());
+  }
+
+  async function carregar() {
+    var r = await M.carregar();
+    DADOS = r.dados;
+    if (r.avisos.length) console.warn('Avisos de leitura:', r.avisos);
+    window.__moteis = r; // para conferência
+    desenhar();
+  }
+
+  /* permite testar a tela com dados preparados, sem ler o Drive */
+  window.__moteisDesenhar = function (dados) { DADOS = dados; desenhar(); };
+
+  carregar().catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('estado');
+    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler a planilha: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>

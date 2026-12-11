@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendas Di Pietra & Paletitas</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+  .grade-dias th, .grade-dias td { min-width: 44px; }
+  .grade-dias th:first-child, .grade-dias td:first-child { min-width: 220px; position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+  .grade-dias tr.sb-grupo td:first-child { background: var(--fundo); }
+  .estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
+  .estado.erro { color: var(--cor-falta); }
+  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+</style>
+</head>
+<body class="sb-painel painel-di-pietra-paletitas">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo a planilha do Google Drive…</p>
+</main>
+
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="vendas-leitura.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, V = S.vendasDiPietra, fmt = S.formato;
+  var NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var MARCAS = ['Di Pietra', 'Paletitas'];
+  var COR = { 'Di Pietra': 'var(--cor-di-pietra)', 'Paletitas': 'var(--cor-paletitas)' };
+
+  var D = null;
+  var st = { mes: null, marca: 'all' };
+  var main = document.getElementById('conteudo');
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function vazio(txt) { return el('p', 'vazio', txt); }
+  function parcial(m) { return D.ultimoDia[m] < D.diasNoMes[m]; }
+  function nomeMes(m) { return NOMES[+m.slice(5) - 1] + '/' + m.slice(0, 4) + (parcial(m) ? ' (até dia ' + D.ultimoDia[m] + ')' : ''); }
+  function mesCurto(m) { return NOMES[+m.slice(5) - 1].slice(0, 3) + (parcial(m) ? ' (até ' + D.ultimoDia[m] + ')' : ''); }
+  function un(v) { return fmt.numero(v) + ' un.'; }
+  function un1(v) { return fmt.numero(v, 1); }
+  function sel(o) {
+    o = o || {};
+    var mes = o.mes !== undefined ? o.mes : st.mes, marca = o.marca !== undefined ? o.marca : st.marca;
+    return D.linhas.filter(function (r) { return (mes === 'all' || r.m === mes) && (marca === 'all' || r.g === marca); });
+  }
+  function diasDoPeriodo() { var t = 0; (st.mes === 'all' ? D.meses : [st.mes]).forEach(function (m) { t += D.ultimoDia[m] || 0; }); return t; }
+
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'Vendas Di Pietra & Paletitas',
+    ajuda: 'Faturamento = unidades vendidas × preço de venda.\nLucro = unidades × (preço − custo). Markup = lucro ÷ custo.\n' +
+           'Média por dia = unidades ÷ dias até o último dia com venda registrada no mês.\n' +
+           'Mês marcado "até dia N" ainda está em andamento.\n' +
+           'Os produtos P12, P14 e P24 são Paletitas; picolés e sobremesas Di Pietra ficam em Di Pietra.\n' +
+           'Os cartões sempre mostram as duas marcas separadas, mesmo com o filtro de marca.\n' +
+           'Fonte: planilha 2026_DI_PIETRA_&_PALETITAS (uma aba por mês).',
+    onAtualizar: carregar
+  }));
+
+  function blocoFiltros() {
+    return S.filtroTopo({
+      filtros: [
+        { id: 'mes', rotulo: 'Mês', valor: st.mes, opcoes: [{ valor: 'all', rotulo: 'Todos os meses' }].concat(D.meses.map(function (m) { return { valor: m, rotulo: nomeMes(m) }; })) },
+        { id: 'marca', rotulo: 'Marca', valor: st.marca, opcoes: [{ valor: 'all', rotulo: 'Di Pietra e Paletitas' }].concat(MARCAS.map(function (g) { return { valor: g, rotulo: g }; })) }
+      ],
+      onChange: function (v) { st.mes = v.mes; st.marca = v.marca; desenhar(); }
+    });
+  }
+
+  function blocoCartoes() {
+    var dp = V.agregar(sel({ marca: 'Di Pietra' })), pa = V.agregar(sel({ marca: 'Paletitas' })), dias = diasDoPeriodo();
+    function med(u) { return dias > 0 ? u / dias : 0; }
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Unidades vendidas', formato: un, partes: [{ rotulo: 'Di Pietra', valor: dp.u, cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: pa.u, cor: COR.Paletitas }] }),
+      S.cartaoResumo({ rotulo: 'Faturamento', partes: [{ rotulo: 'Di Pietra', valor: dp.fat, cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: pa.fat, cor: COR.Paletitas }] }),
+      S.cartaoResumo({ rotulo: 'Média de venda por dia', formato: un1, ajuda: 'Unidades por dia, em ' + dias + ' dias com venda registrada no período.',
+        partes: [{ rotulo: 'Di Pietra', valor: med(dp.u), cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: med(pa.u), cor: COR.Paletitas }] })
+    ]);
+  }
+
+  function blocoResumo() {
+    var linhas = D.meses.map(function (m) {
+      var dp = V.agregar(sel({ mes: m, marca: 'Di Pietra' })), pa = V.agregar(sel({ mes: m, marca: 'Paletitas' }));
+      return { mes: nomeMes(m), dpu: dp.u, dpf: dp.fat, pau: pa.u, paf: pa.fat };
+    });
+    return S.secao({ titulo: 'Resumo por mês', conteudo: S.tabela({
+      colunas: [
+        { id: 'mes', rotulo: 'Mês' },
+        { id: 'dpu', rotulo: 'Di Pietra (un.)', formato: 'numero' }, { id: 'dpf', rotulo: 'Di Pietra (R$)', formato: 'moeda' },
+        { id: 'pau', rotulo: 'Paletitas (un.)', formato: 'numero' }, { id: 'paf', rotulo: 'Paletitas (R$)', formato: 'moeda' }
+      ],
+      linhas: linhas
+    }) });
+  }
+
+  function blocoGraficos() {
+    var l = el('div', 'duas'), cats = D.meses.map(mesCurto);
+    function serie(g, media) {
+      return { nome: g, cor: COR[g], valores: D.meses.map(function (m) { var u = V.agregar(sel({ mes: m, marca: g })).u; return media ? u / (D.ultimoDia[m] || 1) : u; }) };
+    }
+    l.appendChild(S.secao({ titulo: 'Quanto vendeu em cada mês', conteudo: S.graficoColunas({
+      categorias: cats, series: MARCAS.map(function (g) { return serie(g, false); }), formato: 'numero', altura: 240 }) }));
+    l.appendChild(S.secao({ titulo: 'Média de venda por dia', ajuda: 'Unidades por dia, em média, em cada mês.', conteudo: S.graficoColunas({
+      categorias: cats, series: MARCAS.map(function (g) { return serie(g, true); }), formato: un1, altura: 240 }) }));
+    return l;
+  }
+
+  function porProduto() {
+    var o = {}, ordem = [];
+    sel().forEach(function (r) {
+      if (!o[r.p]) { o[r.p] = { p: r.p, g: r.g, u: 0, fat: 0 }; ordem.push(r.p); }
+      o[r.p].u += r.u; o[r.p].fat += r.u * r.pr;
+    });
+    return ordem.map(function (p) { return o[p]; });
+  }
+
+  function blocoRanking() {
+    var l = porProduto().filter(function (x) { return x.u > 0; }).sort(function (a, b) { return b.u - a.u; }).slice(0, 10);
+    return S.secao({ titulo: 'Produtos que mais vendem', conteudo: l.length
+      ? S.graficoBarras({ formato: un, ordenar: false, itens: l.map(function (x) { return { rotulo: x.p, valor: x.u, cor: COR[x.g] || 'var(--cor-neutro)' }; }) })
+      : vazio('Sem vendas neste filtro.') });
+  }
+
+  function blocoLucro() {
+    var primeira = {}; D.linhas.forEach(function (r) { if (!primeira[r.p]) primeira[r.p] = r; });
+    var linhas = porProduto().map(function (x) {
+      var r = primeira[x.p], lu = r.pr - r.c;
+      return { marca: x.g, produto: x.p, preco: r.pr, custo: r.c, lu: lu, mk: r.c > 0 ? lu / r.c : 0, u: x.u, lt: x.u * lu };
+    });
+    var ordemMarca = function (g) { var i = MARCAS.indexOf(g); return i < 0 ? 9 : i; };
+    linhas.sort(function (a, b) { return ordemMarca(a.marca) - ordemMarca(b.marca) || b.lt - a.lt; });
+    var tu = 0, tl = 0; linhas.forEach(function (x) { tu += x.u; tl += x.lt; });
+    return S.tabelaExpansivel({
+      titulo: 'Lucro e markup por produto',
+      ajuda: 'Preço e custo da planilha. Lucro total = unidades vendidas no período × lucro por unidade.',
+      colunas: [
+        { id: 'produto', rotulo: 'Produto' }, { id: 'preco', rotulo: 'Preço', formato: 'moeda' }, { id: 'custo', rotulo: 'Custo un.', formato: 'moeda' },
+        { id: 'lu', rotulo: 'Lucro un.', formato: 'moeda' }, { id: 'mk', rotulo: 'Markup', formato: 'percentual' },
+        { id: 'u', rotulo: 'Unidades', formato: 'numero' }, { id: 'lt', rotulo: 'Lucro total', formato: 'moeda' }
+      ],
+      agruparPor: 'marca', linhas: linhas, rodape: { produto: 'Total', u: tu, lt: tl }
+    });
+  }
+
+  function blocoGrade() {
+    var meses = st.mes === 'all' ? D.meses : [st.mes], cols = [];
+    meses.forEach(function (m) { for (var i = 1; i <= D.ultimoDia[m]; i++) cols.push({ m: m, i: i, id: 'd' + m + '_' + i }); });
+    var o = {}, ordem = [];
+    sel().forEach(function (r) {
+      if (!o[r.p]) { o[r.p] = { marca: r.g, produto: r.p, total: 0 }; ordem.push(r.p); }
+      cols.forEach(function (c) { if (c.m === r.m) { var v = r.d[c.i - 1] || 0; if (v) { o[r.p][c.id] = (o[r.p][c.id] || 0) + v; o[r.p].total += v; } } });
+    });
+    var ordemMarca = function (g) { var i = MARCAS.indexOf(g); return i < 0 ? 9 : i; };
+    var linhas = ordem.map(function (p) { return o[p]; }).sort(function (a, b) { return ordemMarca(a.marca) - ordemMarca(b.marca) || b.total - a.total; });
+    var tot = { produto: 'Total do dia', total: 0 };
+    linhas.forEach(function (l) { cols.forEach(function (c) { if (l[c.id]) tot[c.id] = (tot[c.id] || 0) + l[c.id]; }); tot.total += l.total; });
+    var rotuloPeriodo = st.mes === 'all' ? 'todos os meses' : nomeMes(st.mes);
+    var conteudo = linhas.length && cols.length ? S.tabela({
+      colunas: [{ id: 'produto', rotulo: 'Produto (un.) — ' + rotuloPeriodo }]
+        .concat(cols.map(function (c) { return { id: c.id, rotulo: st.mes === 'all' ? c.i + '/' + NOMES[+c.m.slice(5) - 1].slice(0, 3).toLowerCase() : String(c.i), formato: 'numero' }; }))
+        .concat([{ id: 'total', rotulo: 'Total', formato: 'numero' }]),
+      linhas: linhas, agruparPor: 'marca', rodape: tot
+    }) : vazio('Sem vendas neste filtro.');
+    if (conteudo.classList && conteudo.tagName === 'TABLE') conteudo.classList.add('grade-dias');
+    return S.secaoExpansivel({ titulo: 'Quantidade vendida por produto e dia', conteudo: conteudo });
+  }
+
+  function desenhar() {
+    main.innerHTML = '';
+    if (!D.meses.length) { main.appendChild(el('p', 'estado', 'Nenhuma venda registrada na planilha.')); return; }
+    if (!st.mes || (st.mes !== 'all' && D.meses.indexOf(st.mes) < 0)) st.mes = D.meses[D.meses.length - 1];
+    main.appendChild(blocoFiltros());
+    main.appendChild(blocoCartoes());
+    main.appendChild(blocoResumo());
+    main.appendChild(blocoGraficos());
+    main.appendChild(blocoRanking());
+    main.appendChild(blocoLucro());
+    main.appendChild(blocoGrade());
+  }
+
+  async function carregar() {
+    D = await V.carregar();
+    window.__vendas = D; // para conferência
+    desenhar();
+  }
+
+  carregar().catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('estado');
+    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler a planilha: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>
