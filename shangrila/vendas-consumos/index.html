@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendas Shangrilá — Bar/Restaurante e Recepção</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--esp-5); }
+  @media (max-width:900px){ .duas{ grid-template-columns:1fr; } }
+  .estado { color:var(--texto-suave); padding:var(--esp-5); text-align:center; }
+  .estado.erro { color:var(--cor-falta); }
+
+  /* Manchete do mês */
+  .manchete { background:var(--cor-identidade); color:#fff; border-radius:var(--raio); padding:var(--esp-5) var(--esp-6); box-shadow:var(--sombra); }
+  .manchete-mes { font-size:var(--fs-pequeno); letter-spacing:.08em; text-transform:uppercase; opacity:.75; }
+  .manchete-topo { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--esp-4); margin-top:6px; }
+  .manchete-valor { font-size:3rem; font-weight:700; line-height:1; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:5px 12px; font-size:var(--fs-pequeno); font-weight:600; background:rgba(255,255,255,.14); }
+  .chip.sobe { background:var(--cor-sobra); } .chip.cai { background:var(--cor-falta); }
+  .manchete-frase { margin:var(--esp-4) 0 0; font-size:1.1rem; line-height:1.5; max-width:70ch; }
+  .manchete-frase b { color:#FFD98A; font-weight:700; }
+
+  /* Onde o dinheiro entrou */
+  .areas { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--esp-4); }
+  @media (max-width:700px){ .areas{ grid-template-columns:1fr; } }
+  .area { border:1px solid var(--borda); border-left-width:6px; border-radius:var(--raio); padding:var(--esp-4); background:var(--superficie); }
+  .area-bar { border-left-color:var(--cor-bar); }
+  .area-rec { border-left-color:var(--cor-recepcao); }
+  .area-nome { font-size:var(--fs-pequeno); text-transform:uppercase; letter-spacing:.06em; color:var(--texto-suave); }
+  .area-valor { font-size:1.8rem; font-weight:700; line-height:1.2; }
+  .area-parte { font-size:var(--fs-pequeno); color:var(--texto-suave); }
+
+  /* O que mudou */
+  .mudou { list-style:none; margin:0; padding:0; }
+  .mudou li { display:flex; align-items:center; gap:var(--esp-3); padding:var(--esp-3) 0; border-bottom:1px solid var(--borda); }
+  .mudou li:last-child { border-bottom:0; }
+  .seta { flex:0 0 32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:1rem; font-weight:700; color:#fff; }
+  .seta.sobe { background:var(--cor-sobra); } .seta.cai { background:var(--cor-falta); }
+  .mudou-nome { flex:1 1 auto; font-weight:600; }
+  .mudou-sub { display:block; font-weight:400; font-size:var(--fs-pequeno); color:var(--texto-suave); }
+  .mudou-val { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .mudou-val.sobe { color:var(--cor-sobra); } .mudou-val.cai { color:var(--cor-falta); }
+
+  /* A cada R$ 100 */
+  .cem-barra { display:flex; height:46px; border-radius:var(--raio); overflow:hidden; }
+  .cem-barra div { display:grid; place-items:center; color:#fff; font-size:var(--fs-pequeno); font-weight:700; }
+  .cem-lista { list-style:none; margin:var(--esp-4) 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:var(--esp-2) var(--esp-4); }
+  .cem-lista li { display:flex; align-items:center; gap:var(--esp-2); }
+  .cem-lista i { width:12px; height:12px; border-radius:3px; flex:0 0 auto; }
+  .cem-lista b { margin-left:auto; font-variant-numeric:tabular-nums; }
+
+  /* Dia da semana */
+  .semana { display:grid; grid-template-columns:repeat(7,1fr); gap:var(--esp-2); align-items:end; }
+  .semana-col { text-align:center; }
+  .semana-torre { background:var(--cor-bar); border-radius:6px 6px 0 0; margin-top:var(--esp-2); }
+  .semana-col.campeao .semana-torre { background:var(--cor-identidade); }
+  .semana-col.campeao .semana-dia { font-weight:700; color:var(--cor-identidade); }
+  .semana-valor { font-size:var(--fs-pequeno); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .semana-dia { font-size:var(--fs-pequeno); padding-top:var(--esp-2); border-top:1px solid var(--borda); }
+
+  /* Pódio */
+  .podio { display:grid; gap:var(--esp-3); }
+  .podio-item { border:1px solid var(--borda); border-radius:var(--raio); padding:var(--esp-4); background:var(--superficie); display:flex; gap:var(--esp-3); align-items:flex-start; }
+  .podio-num { flex:0 0 36px; height:36px; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; background:var(--cor-identidade); }
+  .podio-item.p1 .podio-num { background:#C9A227; } .podio-item.p2 .podio-num { background:#9AA7B5; } .podio-item.p3 .podio-num { background:#B08155; }
+  .podio-nome { font-weight:600; line-height:1.3; }
+  .podio-valor { font-size:1.35rem; font-weight:700; color:var(--cor-identidade); font-variant-numeric:tabular-nums; }
+  .podio-sub { font-size:var(--fs-pequeno); color:var(--texto-suave); }
+  .resto { margin-top:var(--esp-4); padding:var(--esp-3) var(--esp-4); background:var(--fundo); border-radius:var(--raio); }
+
+  /* Recados em caixa âmbar */
+  .recado { border-left:5px solid var(--cor-atencao); background:#FFF8EC; border-radius:var(--raio); padding:var(--esp-4) var(--esp-5); }
+  .recado + .recado { margin-top:var(--esp-3); }
+  .recado h3 { margin:0 0 var(--esp-2); font-size:var(--fs-titulo-secao); }
+  .recado p { margin:0; line-height:1.55; }
+
+  .legenda { font-size:var(--fs-pequeno); color:var(--texto-suave); margin-top:var(--esp-2); }
+</style>
+</head>
+<body class="sb-painel painel-vendas-shangrila">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo">
+  <p class="estado" id="estado">Lendo a planilha do Google Drive…</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/config-dados.js"></script>
+<script src="vendas-shangrila-leitura.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, V = S.vendasShangrila, fmt = S.formato;
+  var FATIAS = ['var(--fatia-1)','var(--fatia-2)','var(--fatia-3)','var(--fatia-4)',
+                'var(--fatia-5)','var(--fatia-6)','var(--fatia-7)','var(--fatia-8)'];
+  var D = null, corpo = null, filtro = null, i = 0;
+  var main = document.getElementById('conteudo');
+
+  function el(t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; }
+  function rs(v) { return fmt.moeda(v); }
+  function mil(v) { return Math.abs(v) >= 1000 ? 'R$ ' + fmt.numero(Math.round(v / 1000)) + ' mil' : fmt.moeda(v); }
+  function pc(v) { return fmt.percentual(v); }
+  function rsCurto(v) { return 'R$ ' + fmt.numero(Math.round(v)); }   // cabe nas 7 colunas do dia da semana
+  function mes() { return D.meses[i]; }
+
+  // ---------------- Cabeçalho ----------------
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'Vendas Shangrilá — Bar/Restaurante e Recepção',
+    ajuda: 'Faturamento = a coluna Total do relatório "Consumos lançados" (critério Auditoria), em R$,\n' +
+           'já descontados os estornos e SEM a taxa de serviço, que é cobrada à parte.\n' +
+           'Média por dia = faturamento ÷ dias com movimento.\n' +
+           'As comparações são contra o mês anterior e contra o mesmo mês do ano passado.\n' +
+           'Não há filtro de área: o relatório separa Bar/Restaurante e Recepção só no total do mês,\n' +
+           'e não quebra família nem produto por área. Pelo mesmo motivo, dia da semana e dia a dia\n' +
+           'valem para a casa inteira.\n' +
+           'Fonte: VENDAS_SHANGRILA.xlsx, gerada dos PDFs do relatório (ver notas.md do painel).',
+    onAtualizar: carregar
+  }));
+
+  // ---------------- Blocos ----------------
+  function manchete() {
+    var a = mes(), h = el('div', 'manchete');
+    h.appendChild(el('div', 'manchete-mes', 'Faturamento de ' + a.rot));
+    var topo = el('div', 'manchete-topo');
+    topo.appendChild(el('div', 'manchete-valor', rs(a.valor)));
+    if (a.varMes !== null) {
+      topo.appendChild(el('span', 'chip ' + (a.varMes >= 0 ? 'sobe' : 'cai'),
+        (a.varMes >= 0 ? '▲ ' : '▼ ') + pc(Math.abs(a.varMes) / 100) + ' contra ' + a.mesAnt));
+    }
+    if (a.varAno !== null) {
+      topo.appendChild(el('span', 'chip ' + (a.varAno >= 0 ? 'sobe' : 'cai'),
+        (a.varAno >= 0 ? '▲ ' : '▼ ') + pc(Math.abs(a.varAno) / 100) + ' contra o mesmo mês do ano passado'));
+    }
+    var pos = D.meses.filter(function (x) { return x.valor > a.valor; }).length + 1;
+    topo.appendChild(el('span', 'chip', pos + 'º melhor mês de ' + D.meses.length));
+    h.appendChild(topo);
+    var p = el('p', 'manchete-frase');
+    p.innerHTML = 'Foram <b>' + fmt.numero(a.itens) + ' itens</b> em ' + a.dias +
+      ' dias de movimento, uma média de <b>' + rs(a.valor / a.dias) + ' por dia</b>. ' +
+      'O Bar/Restaurante respondeu por <b>' + pc(a.bar / (a.valor || 1)) + '</b> do mês e a Recepção por <b>' +
+      pc(a.rec / (a.valor || 1)) + '</b>. A taxa de serviço, cobrada à parte, foi de <b>' + rs(a.taxas) + '</b>.';
+    h.appendChild(p);
+    return h;
+  }
+
+  function cartoes() {
+    var a = mes();
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Faturamento', valor: a.valor, formato: 'moeda',
+        ajuda: 'Coluna Total do relatório, sem a taxa de serviço.' }),
+      S.cartaoResumo({ rotulo: 'Itens vendidos', valor: a.itens, formato: 'numero' }),
+      S.cartaoResumo({ rotulo: 'Média por dia', valor: a.valor / a.dias, formato: 'moeda',
+        ajuda: 'Faturamento dividido pelos dias em que houve movimento.' }),
+      S.cartaoResumo({ rotulo: 'Valor médio por item', valor: a.itens ? a.valor / a.itens : 0, formato: 'moeda' })
+    ]);
+  }
+
+  function areas() {
+    var a = mes(), box = el('div', 'areas');
+    [['Bar/Restaurante', a.bar, 'area-bar'], ['Recepção', a.rec, 'area-rec']].forEach(function (x) {
+      var c = el('div', 'area ' + x[2]);
+      c.appendChild(el('div', 'area-nome', x[0]));
+      c.appendChild(el('div', 'area-valor', rs(x[1])));
+      c.appendChild(el('div', 'area-parte', pc(x[1] / (a.valor || 1)) + ' do mês'));
+      box.appendChild(c);
+    });
+    return box;
+  }
+
+  function listaMudou(itens, classe, mesAnterior) {
+    var ul = el('ul', 'mudou');
+    if (!itens.length) { ul.appendChild(el('li', null, 'Nada a destacar.')); return ul; }
+    itens.forEach(function (x) {
+      var li = el('li');
+      li.appendChild(el('span', 'seta ' + classe, classe === 'sobe' ? '▲' : '▼'));
+      var n = el('div', 'mudou-nome', x.nome);
+      n.appendChild(el('span', 'mudou-sub', x.antes ? rs(x.antes) + ' → ' + rs(x.agora)
+        : 'não existia em ' + mesAnterior + ' → ' + rs(x.agora)));
+      li.appendChild(n);
+      var val = el('div', 'mudou-val ' + classe, (x.dif >= 0 ? '+' : '−') + rs(Math.abs(x.dif)));
+      if (x.pct !== null && isFinite(x.pct)) val.appendChild(el('span', 'mudou-sub', pc(x.pct)));
+      li.appendChild(val);
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function barraCem() {
+    var fatias = V.reparticao(D, i, 7);
+    var caixa = el('div'), barra = el('div', 'cem-barra');
+    fatias.forEach(function (f, k) {
+      var p = el('div', null, f.pct >= 0.06 ? 'R$ ' + Math.round(f.pct * 100) : '');
+      p.style.flex = f.pct;
+      p.style.background = FATIAS[k % FATIAS.length];
+      if (k === fatias.length - 1) p.style.color = 'var(--texto)';
+      p.title = f.nome + ': ' + rs(f.valor);
+      barra.appendChild(p);
+    });
+    caixa.appendChild(barra);
+    var ul = el('ul', 'cem-lista');
+    fatias.forEach(function (f, k) {
+      var li = el('li'), ic = el('i');
+      ic.style.background = FATIAS[k % FATIAS.length];
+      li.appendChild(ic);
+      li.appendChild(el('span', null, f.nome));
+      li.appendChild(el('b', null, 'R$ ' + Math.round(f.pct * 100)));
+      ul.appendChild(li);
+    });
+    caixa.appendChild(ul);
+    return caixa;
+  }
+
+  function mesAMes() {
+    var box = el('div');
+    box.appendChild(S.graficoColunas({
+      categorias: D.rot,
+      series: [
+        { nome: 'Bar/Restaurante', cor: 'var(--cor-bar)', valores: D.meses.map(function (m) { return m.bar; }) },
+        { nome: 'Recepção', cor: 'var(--cor-recepcao)', valores: D.meses.map(function (m) { return m.rec; }) }
+      ],
+      formato: 'moeda', largura: 1100, altura: 320, mostrarValores: false
+    }));
+    var melhor = 0, pior = 0;
+    D.meses.forEach(function (m, k) {
+      if (m.valor > D.meses[melhor].valor) melhor = k;
+      if (m.valor < D.meses[pior].valor) pior = k;
+    });
+    box.appendChild(el('p', 'legenda', 'O topo é ' + D.rot[melhor] + ' (' + mil(D.meses[melhor].valor) +
+      ') e o fundo é ' + D.rot[pior] + ' (' + mil(D.meses[pior].valor) + ').'));
+    return box;
+  }
+
+  function blocoSemana() {
+    var sem = V.semana(D, i).filter(function (d) { return d.valor > 0; });
+    var caixa = el('div');
+    if (!sem.length) { caixa.appendChild(el('p', 'legenda', 'Sem movimento registrado neste mês.')); return caixa; }
+    var maxi = Math.max.apply(null, sem.map(function (d) { return d.valor; })) || 1;
+    var campeao = sem.reduce(function (x, y) { return y.valor > x.valor ? y : x; });
+    var fraco = sem.reduce(function (x, y) { return y.valor < x.valor ? y : x; });
+    var g = el('div', 'semana');
+    V.semana(D, i).forEach(function (d) {
+      var col = el('div', 'semana-col' + (d === campeao || d.dia === campeao.dia ? ' campeao' : ''));
+      col.appendChild(el('div', 'semana-valor', d.valor ? rsCurto(d.valor) : '—'));
+      var t = el('div', 'semana-torre');
+      t.style.height = Math.round(d.valor / maxi * 230) + 'px';
+      col.appendChild(t);
+      col.appendChild(el('div', 'semana-dia', d.dia.slice(0, 3)));
+      g.appendChild(col);
+    });
+    caixa.appendChild(g);
+    if (fraco.valor > 0 && campeao.dia !== fraco.dia) {
+      caixa.appendChild(el('p', 'legenda', campeao.dia.charAt(0).toUpperCase() + campeao.dia.slice(1) +
+        ' é o melhor dia do mês: ' + rs(campeao.valor) + ' em média, ' + pc(campeao.valor / fraco.valor - 1) +
+        ' acima de ' + fraco.dia + ', que é o mais fraco.'));
+    }
+    return caixa;
+  }
+
+  function blocoPodio(p) {
+    var box = el('div'), grade = el('div', 'podio');
+    p.podio.forEach(function (x, k) {
+      var c = el('div', 'podio-item p' + (k + 1));
+      c.appendChild(el('div', 'podio-num', String(k + 1)));
+      var d = el('div');
+      d.appendChild(el('div', 'podio-nome', x.nome));
+      d.appendChild(el('div', 'podio-valor', rs(x.valor)));
+      d.appendChild(el('div', 'podio-sub', fmt.numero(x.qtde) + ' unidades vendidas'));
+      c.appendChild(d);
+      grade.appendChild(c);
+    });
+    box.appendChild(grade);
+    box.appendChild(el('div', 'resto', 'Os outros ' + p.resto.n + ' produtos somam ' + rs(p.resto.valor) + '. De ' +
+      p.quantos + ' produtos vendidos no mês, ' + p.n80 + ' já respondem por 80% do faturamento — são esses que não podem faltar.'));
+    return box;
+  }
+
+  function blocoAtencao() {
+    var a = mes(), box = el('div'), houve = false;
+    if (a.estornoN > 0) {
+      var e = el('div', 'recado');
+      e.appendChild(el('h3', null, 'Estornos'));
+      e.appendChild(el('p', null, fmt.numero(a.estornoN) + ' lançamento(s) estornado(s) em ' + a.rot + ', ' +
+        rs(Math.abs(a.estorno)) + ' — ' + pc(Math.abs(a.estorno) / (a.valor || 1)) + ' do faturamento do mês. ' +
+        'O faturamento mostrado já desconta esses lançamentos.'));
+      box.appendChild(e); houve = true;
+    }
+    var fora = V.atencao(D, i);
+    if (fora.length) {
+      var f = el('div', 'recado');
+      f.appendChild(el('h3', null, 'Dias fora da média'));
+      f.appendChild(el('p', null, 'A média do mês é ' + rs(a.valor / a.dias) + ' por dia. Fugiram disso: ' +
+        fora.map(function (d) { return d.d + ' (' + rs(d.valor) + ')'; }).join(' · ') + '.'));
+      box.appendChild(f); houve = true;
+    }
+    var faltando = mesesFaltando();
+    if (faltando.length) {
+      var g = el('div', 'recado');
+      g.appendChild(el('h3', null, faltando.length === 1 ? 'Falta um mês' : 'Faltam meses'));
+      g.appendChild(el('p', null, 'Não há relatório de ' + faltando.join(', ') +
+        ' na pasta do Drive. Enquanto não houver, a comparação com o mês anterior pula esse buraco.'));
+      box.appendChild(g); houve = true;
+    }
+    if (!houve) box.appendChild(el('div', 'recado', 'Nada fora do normal em ' + a.rot + '.'));
+    return box;
+  }
+
+  /** Meses sem relatório entre o primeiro e o último da planilha. */
+  function mesesFaltando() {
+    var nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    var fora = [], tem = {};
+    D.ordem.forEach(function (c) { tem[c] = true; });
+    var p = D.ordem[0], u = D.ordem[D.ordem.length - 1];
+    var ano = parseInt(p.slice(0, 4), 10), m = parseInt(p.slice(5, 7), 10);
+    while (ano * 100 + m < parseInt(u.slice(0, 4), 10) * 100 + parseInt(u.slice(5, 7), 10)) {
+      m++; if (m > 12) { m = 1; ano++; }
+      var chave = ano + '.' + (m < 10 ? '0' + m : m);
+      if (!tem[chave]) fora.push(nomes[m - 1] + '/' + String(ano).slice(2));
+    }
+    return fora;
+  }
+
+  // ---------------- Desenho ----------------
+  function desenhar() {
+    var a = mes();
+    corpo.innerHTML = '';
+    corpo.appendChild(manchete());
+    corpo.appendChild(cartoes());
+    corpo.appendChild(S.secao({ titulo: 'Onde o dinheiro entrou',
+      ajuda: 'As duas áreas que o relatório separa: o Bar/Restaurante e a Recepção.', conteudo: areas() }));
+
+    var mv = V.movimento(D, i, 5);
+    if (mv) {
+      var l0 = el('div', 'duas');
+      l0.appendChild(S.secao({ titulo: 'O que puxou para cima',
+        ajuda: 'Famílias que mais cresceram em R$ contra ' + mv.mesAnterior + '.',
+        conteudo: listaMudou(mv.subiram, 'sobe', mv.mesAnterior) }));
+      l0.appendChild(S.secao({ titulo: 'O que puxou para baixo',
+        ajuda: 'Famílias que mais caíram em R$ contra ' + mv.mesAnterior + '.',
+        conteudo: listaMudou(mv.cairam, 'cai', mv.mesAnterior) }));
+      corpo.appendChild(l0);
+    }
+
+    corpo.appendChild(S.secao({ titulo: 'A cada R$ 100 vendidos em ' + a.rot,
+      ajuda: 'Como o faturamento do mês se reparte entre as famílias de produto.', conteudo: barraCem() }));
+    corpo.appendChild(S.secao({ titulo: 'Mês a mês',
+      ajuda: 'Faturamento de cada mês, separado entre Bar/Restaurante e Recepção.', conteudo: mesAMes() }));
+
+    var p = V.produtosDoMes(D, i);
+    var l1 = el('div', 'duas');
+    l1.appendChild(S.secao({ titulo: 'Em que dia rende mais',
+      ajuda: 'Média de cada dia da semana dentro do mês escolhido.', conteudo: blocoSemana() }));
+    l1.appendChild(S.secao({ titulo: 'Quem carrega o mês',
+      ajuda: 'Os três produtos de maior faturamento no mês.', conteudo: blocoPodio(p) }));
+    corpo.appendChild(l1);
+
+    corpo.appendChild(S.secao({ titulo: 'Pontos de atenção',
+      ajuda: 'Estornos do mês, dias que fugiram da média do dia e meses sem relatório na pasta.',
+      conteudo: blocoAtencao() }));
+
+    // ---- Detalhe atrás da seta ----
+    corpo.appendChild(S.secaoExpansivel({ titulo: 'Produtos de maior giro — ' + a.rot,
+      ajuda: 'Quantidade vendida. É a lista que pesa no estoque, e é bem diferente da de faturamento.',
+      conteudo: S.graficoBarras({ cor: 'var(--cor-identidade)', ordenar: false, formato: 'numero',
+        itens: p.porQtde.slice(0, 12).map(function (x) { return { rotulo: x.nome, valor: x.qtde }; }) }) }));
+
+    corpo.appendChild(S.tabelaExpansivel({ titulo: 'Produtos em detalhe — ' + a.rot,
+      colunas: [{ id: 'nome', rotulo: 'Produto' }, { id: 'qtde', rotulo: 'Unidades', formato: 'numero' },
+                { id: 'valor', rotulo: 'Faturamento', formato: 'moeda' },
+                { id: 'parte', rotulo: 'Parte do mês', formato: 'percentual' }],
+      linhas: p.porValor.map(function (x) {
+        return { nome: x.nome, qtde: x.qtde, valor: x.valor, parte: x.valor / (a.valor || 1) };
+      }),
+      rodape: { nome: 'Total', qtde: a.itens, valor: a.valor, parte: 1 } }));
+
+    corpo.appendChild(S.tabelaExpansivel({ titulo: 'Famílias em detalhe — ' + a.rot,
+      colunas: [{ id: 'nome', rotulo: 'Família' }, { id: 'valor', rotulo: 'Faturamento', formato: 'moeda' },
+                { id: 'parte', rotulo: 'Parte do mês', formato: 'percentual' }],
+      linhas: Object.keys(D.fam).map(function (nome) {
+        return { nome: nome, valor: D.fam[nome][i], parte: D.fam[nome][i] / (a.valor || 1) };
+      }).filter(function (f) { return f.valor; }).sort(function (x, y) { return y.valor - x.valor; }),
+      rodape: { nome: 'Total', valor: a.valor, parte: 1 } }));
+
+    corpo.appendChild(S.tabelaExpansivel({ titulo: 'Dia a dia — ' + a.rot,
+      colunas: [{ id: 'd', rotulo: 'Data' }, { id: 'dw', rotulo: 'Dia da semana' },
+                { id: 'itens', rotulo: 'Itens', formato: 'numero' },
+                { id: 'valor', rotulo: 'Faturamento', formato: 'moeda' }],
+      linhas: D.dias[D.ordem[i]] || [],
+      rodape: { d: 'Total', itens: a.itens, valor: a.valor } }));
+
+    corpo.appendChild(S.tabelaExpansivel({ titulo: 'Mês a mês em números',
+      colunas: [{ id: 'mes', rotulo: 'Mês' }, { id: 'itens', rotulo: 'Itens', formato: 'numero' },
+                { id: 'bar', rotulo: 'Bar/Restaurante', formato: 'moeda' },
+                { id: 'rec', rotulo: 'Recepção', formato: 'moeda' },
+                { id: 'valor', rotulo: 'Faturamento', formato: 'moeda' },
+                { id: 'varAno', rotulo: 'vs. ano passado', formato: 'percentual', sinal: true }],
+      linhas: D.meses.map(function (m) {
+        return { mes: m.rot, itens: m.itens, bar: m.bar, rec: m.rec, valor: m.valor,
+                 varAno: m.varAno === null ? null : m.varAno / 100 };
+      }),
+      rodape: { mes: 'Total (' + D.meses.length + ' meses)',
+                itens: D.meses.reduce(function (s, m) { return s + m.itens; }, 0),
+                bar: D.meses.reduce(function (s, m) { return s + m.bar; }, 0),
+                rec: D.meses.reduce(function (s, m) { return s + m.rec; }, 0),
+                valor: D.meses.reduce(function (s, m) { return s + m.valor; }, 0) } }));
+  }
+
+  async function carregar() {
+    D = await V.carregar();
+    window.__vendasShangrila = D;   // para conferência
+    if (i >= D.meses.length) i = D.meses.length - 1;
+    if (!corpo) {
+      i = D.meses.length - 1;
+      main.innerHTML = '';
+      filtro = S.filtroTopo({
+        filtros: [{ id: 'mes', rotulo: 'Mês',
+          opcoes: D.rot.map(function (m, k) { return { valor: String(k), rotulo: m }; }),
+          valor: String(i) }],
+        onChange: function (v) { i = Number(v.mes); desenhar(); }
+      });
+      main.appendChild(filtro);
+      corpo = el('div');
+      main.appendChild(corpo);
+    }
+    desenhar();
+  }
+
+  carregar().catch(function (e) {
+    console.error(e);
+    var p = document.getElementById('estado');
+    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler a planilha: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>

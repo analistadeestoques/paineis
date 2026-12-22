@@ -123,6 +123,25 @@
   --serie-2: var(--cor-paletitas);
 }
 
+/* Vendas Shangrilá — Bar/Restaurante e Recepção */
+.painel-vendas-shangrila {
+  --cor-identidade: #5B4B8A;  /* mesma identidade do Faltas PDVs Shangrila */
+  --cor-bar:        #3BA3C4;  /* Bar/Restaurante, mesma cor de bar nos outros painéis */
+  --cor-recepcao:   #8A7FB8;  /* Recepção, como no Faltas PDVs Shangrila */
+  --cor-resto:      #C3CCD6;
+  /* Repartição do faturamento entre famílias (barra "a cada R$ 100") */
+  --fatia-1: #5B4B8A;
+  --fatia-2: #3BA3C4;
+  --fatia-3: #2A9D8F;
+  --fatia-4: #E9A23B;
+  --fatia-5: #8E6C4A;
+  --fatia-6: #8A7FB8;
+  --fatia-7: #A23B4C;
+  --fatia-8: #C3CCD6;
+  --serie-1: var(--cor-bar);
+  --serie-2: var(--cor-recepcao);
+}
+
 /* Vendas Portal A&B — Bar da Piscina */
 .painel-vendas-portal-ab {
   --cor-identidade:  #27476E;  /* azul-marinho, para não confundir com o Faltas PDVs Portal Beach */
