@@ -123,6 +123,23 @@
   --serie-2: var(--cor-paletitas);
 }
 
+/* Vendas Portal A&B — Bar da Piscina */
+.painel-vendas-portal-ab {
+  --cor-identidade:  #27476E;  /* azul-marinho, para não confundir com o Faltas PDVs Portal Beach */
+  --cor-bar-piscina: #3BA3C4;  /* mesma cor de Bar da Piscina nos outros painéis */
+  --cor-ano-passado: #C3CCD6;  /* o que sobra na comparação e o "resto do bar" */
+  /* Repartição do faturamento entre famílias (barra "a cada R$ 100") */
+  --fatia-1: #27476E;
+  --fatia-2: #3BA3C4;
+  --fatia-3: #2A9D8F;
+  --fatia-4: #E9A23B;
+  --fatia-5: #8E6C4A;
+  --fatia-6: #9C7FA6;
+  --fatia-7: #C3CCD6;
+  --serie-1: var(--cor-bar-piscina);
+  --serie-2: var(--cor-ano-passado);
+}
+
 /* A la carte — Portal Beach (semáforo de rendimento = base comum) */
 .painel-a-la-carte {
   --cor-identidade: #3D4F63;
