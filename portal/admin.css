@@ -1,6 +1,9 @@
 /* ==========================================================================
-   Tela do administrador do portal. Depende de portal.css.
+   Tela do administrador do portal. Depende de portal.css: usa a mesma
+   moldura da tela de relatórios (.recepcao, .lado, .corpo), o mesmo verde e
+   os mesmos títulos em serifa. Aqui só o que é desta tela.
    ========================================================================== */
+.admin-grade { margin-top: var(--esp-5); }
 .faixa-aguardando { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3);
                     background: color-mix(in srgb, var(--cor-atencao) 14%, #fff);
                     border: 1px solid color-mix(in srgb, var(--cor-atencao) 45%, #fff);
@@ -14,24 +17,31 @@
             border: 1px solid color-mix(in srgb, var(--cor-sobra) 40%, #fff); }
 .aviso-ok[hidden] { display: none; }
 
-.admin-grade { display: grid; gap: var(--esp-5); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) { .admin-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+/* Uma coluna só enquanto ninguém está aberto: a lista ocupa o espaço em vez
+   de ficar espremida ao lado de um vazio. Abriu uma pessoa, vira duas. */
+.admin-grade { display: grid; gap: var(--esp-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* Só lado a lado a partir de 1100px: mais apertado que isso, a coluna
+   "Situação" da tabela começa a ser cortada. */
+@media (min-width: 1100px) {
+  .admin-grade:has(#painel-pessoa:not([hidden])) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
 
-.bloco { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
-         box-shadow: var(--sombra); overflow: hidden; align-self: start; }
+.bloco { background: var(--superficie); border: 1px solid var(--borda); border-radius: 10px;
+         overflow: hidden; align-self: start; }
 .bloco[hidden] { display: none; }
-.bloco h2 { margin: 0; padding: var(--esp-4); font-size: var(--fs-titulo-secao); border-bottom: 1px solid var(--borda); }
-.corpo { padding: var(--esp-4); }
+.bloco h2 { margin: 0; padding: var(--esp-4); font-family: var(--fonte-titulo); font-weight: 400;
+            font-size: 1.15rem; border-bottom: 1px solid var(--borda); }
+.bloco-corpo { padding: var(--esp-4); }
 .vazio { padding: var(--esp-5); margin: 0; color: var(--texto-suave); text-align: center; }
 .vazio[hidden] { display: none; }
 
 table.pessoas { width: 100%; border-collapse: collapse; font-size: var(--fs-base); }
-table.pessoas th, table.pessoas td { padding: var(--esp-3) var(--esp-4); text-align: left; border-bottom: 1px solid var(--grade); }
-table.pessoas th { font-size: var(--fs-pequeno); text-transform: uppercase; letter-spacing: .06em;
-                   color: var(--texto-suave); font-weight: 600; }
+table.pessoas th, table.pessoas td { padding: var(--esp-3); text-align: left; border-bottom: 1px solid var(--grade); }
+table.pessoas th { font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; }
 table.pessoas tbody tr { cursor: pointer; }
 table.pessoas tbody tr:hover td { background: var(--grade); }
-table.pessoas tr.sel td { background: color-mix(in srgb, var(--cor-destaque) 8%, #fff); }
+table.pessoas tr.sel td { background: color-mix(in srgb, var(--cor-destaque) 8%, #fff);
+                          box-shadow: inset 3px 0 0 var(--cor-identidade); }
 .login-pessoa { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); }
 
 .selo { display: inline-block; font-size: var(--fs-pequeno); font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
@@ -41,13 +51,21 @@ table.pessoas tr.sel td { background: color-mix(in srgb, var(--cor-destaque) 8%,
 .selo.equipe { background: var(--grade); color: var(--texto-suave); }
 
 .grupo { margin-bottom: var(--esp-4); }
-.grupo-titulo { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--fs-pequeno);
-                font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-                color: var(--texto-suave); margin-bottom: var(--esp-2); }
+.grupo-titulo { display: flex; align-items: center; gap: var(--esp-2); font-family: var(--fonte-titulo);
+                font-size: 1rem; color: var(--texto); margin-bottom: var(--esp-2); }
 .marcar { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1) 0; cursor: pointer; }
 .marcar input { width: 17px; height: 17px; accent-color: var(--cor-destaque); }
 .filhos { margin-left: var(--esp-5); }
 
 .acoes-pessoa { display: flex; flex-wrap: wrap; gap: var(--esp-2); padding-top: var(--esp-4); border-top: 1px solid var(--borda); }
+
+/* O botão principal é o verde do portal; os de apoio ficam de contorno, e o
+   de excluir no vermelho da base comum. */
 .sb-botao.fraco  { background: var(--superficie); color: var(--cor-destaque); }
 .sb-botao.perigo { background: var(--superficie); color: var(--cor-falta); border-color: var(--cor-falta); }
+
+/* No celular não cabem as três colunas: a data do cadastro sai, porque é a
+   menos usada para decidir. Nome e situação ficam. */
+@media (max-width: 560px) {
+  table.pessoas th:nth-child(2), table.pessoas td:nth-child(2) { display: none; }
+}

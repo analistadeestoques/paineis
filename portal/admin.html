@@ -6,6 +6,10 @@
 <title>Quem vê o quê — Rede Soberano</title>
 <!-- Tela do administrador. Quem não for administrador não passa daqui: a
      página manda de volta, e o banco recusa qualquer gravação. -->
+<!-- Mesma letra de títulos do portal; se o Google não responder, cai no Georgia. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../_shared/design-tokens/tokens.css">
 <link rel="stylesheet" href="../_shared/components/componentes.css">
 <link rel="stylesheet" href="portal.css">
@@ -13,16 +17,31 @@
 </head>
 <body class="sb-portal sb-painel">
 
-<header class="sb-header">
-  <div class="sb-header-titulo"><h1>Quem vê o quê</h1></div>
-  <div class="sb-header-acoes">
-    <a class="sb-botao fraco" href="./">Ver os relatórios</a>
-    <div class="quem"><b id="nome-admin"></b><button type="button" class="sair" id="b-sair">sair</button></div>
-  </div>
-</header>
+<!-- Mesma moldura da tela de relatórios: lateral verde e conteúdo claro. -->
+<div class="recepcao">
+  <aside class="lado">
+    <div class="lado-marca">
+      <div class="lado-marca-nome">Rede Soberano</div>
+      <div class="lado-marca-sub">Relatórios</div>
+    </div>
+    <nav class="lado-casas" aria-label="Páginas do portal">
+      <a href="./">Os relatórios</a>
+      <a href="admin.html" aria-current="true">Quem vê o quê</a>
+    </nav>
+    <div class="lado-pe">
+      <b id="nome-admin"></b>
+      <button type="button" class="sair" id="b-sair">sair</button>
+    </div>
+  </aside>
 
-<div class="sb-conteudo">
-  <div>
+  <main class="corpo">
+    <div class="corpo-topo">
+      <div>
+        <h1>Quem vê o quê</h1>
+        <p class="corpo-sub">Cada pessoa abre só os relatórios que estiverem marcados aqui.</p>
+      </div>
+    </div>
+
     <p class="recado" id="erro" role="status" hidden></p>
     <p class="aviso-ok" id="ok" role="status" hidden></p>
 
@@ -43,7 +62,9 @@
 
       <div class="bloco" id="painel-pessoa" hidden>
         <h2 id="titulo-pessoa"></h2>
-        <div class="corpo">
+        <!-- "bloco-corpo", e não "corpo": .corpo agora é a área de conteúdo
+             da moldura, lá em cima. -->
+        <div class="bloco-corpo">
           <div id="grupos"></div>
           <div class="acoes-pessoa">
             <button type="button" class="sb-botao" id="b-salvar">Salvar</button>
@@ -54,7 +75,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </div>
 
 <script src="../_shared/lib/config-portal.js"></script>
