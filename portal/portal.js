@@ -30,45 +30,103 @@
   }
 
   /* ------------------------------------------------------------ a lista */
-  function desenharSecoes(relatorios) {
-    var alvo = $('secoes');
-    alvo.textContent = '';
-    var secoes = [];
-    relatorios.forEach(function (r) {
-      var s = secoes.filter(function (x) { return x.nome === r.secao; })[0];
-      if (!s) { s = { nome: r.secao, itens: [] }; secoes.push(s); }
-      s.itens.push(r);
+
+  /* Saudação pela hora do computador de quem está olhando. */
+  function saudacao() {
+    var h = new Date().getHours();
+    if (h < 12) return 'Bom dia';
+    if (h < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
+  /* Duas letras para o selo colorido do cartão: as iniciais das duas
+     primeiras palavras que contam. "Vendas do Bar da Piscina" vira VB. */
+  var MIUDAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'à', 'o', 'no', 'na', 'em', 'por'];
+  function iniciais(nome) {
+    var partes = nome.replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(function (p) {
+      return p && MIUDAS.indexOf(p.toLowerCase()) < 0;
     });
+    if (!partes.length) return '•';
+    return (partes[0].charAt(0) + (partes[1] ? partes[1].charAt(0) : '')).toUpperCase();
+  }
 
-    /* Uma seção só: o título já diz de quem é, e a palavra "seções" some. */
-    var umaSo = secoes.length === 1;
-    $('titulo-lista').textContent = umaSo ? 'Relatórios do ' + secoes[0].nome : 'Relatórios';
+  function cartao(r, mostrarCasa) {
+    var a = document.createElement('a');
+    a.className = 'cartao';
+    a.href = '../' + r.chave + '/';
+    a.style.setProperty('--marca-cor', r.cor);
 
-    secoes.forEach(function (s) {
-      var bloco = document.createElement('div');
-      bloco.className = 'secao';
-      if (!umaSo) {
-        var h2 = document.createElement('h2');
-        h2.className = 'secao-titulo';
-        h2.textContent = s.nome;
-        bloco.appendChild(h2);
-      }
-      var grade = document.createElement('div');
-      grade.className = 'cartoes';
-      s.itens.forEach(function (r) {
-        var a = document.createElement('a');
-        a.className = 'cartao';
-        a.href = '../' + r.chave + '/';
-        a.style.setProperty('--marca-cor', r.cor);
-        var nome = document.createElement('span');
-        nome.className = 'cartao-nome';
-        nome.textContent = r.nome;
-        a.appendChild(nome);
-        grade.appendChild(a);
+    var selo = document.createElement('span');
+    selo.className = 'cartao-selo';
+    selo.setAttribute('aria-hidden', 'true');
+    selo.textContent = iniciais(r.nome);
+
+    var texto = document.createElement('span');
+    var nome = document.createElement('span');
+    nome.className = 'cartao-nome';
+    nome.textContent = r.nome;
+    texto.appendChild(nome);
+    /* A casa só aparece quando a lista mistura casas; filtrada numa casa só,
+       repetir o nome dela em todo cartão é ruído. */
+    if (mostrarCasa) {
+      var casa = document.createElement('span');
+      casa.className = 'cartao-casa';
+      casa.textContent = r.secao;
+      texto.appendChild(casa);
+    }
+
+    a.appendChild(selo);
+    a.appendChild(texto);
+    return a;
+  }
+
+  function desenharLista(relatorios, nomePessoa) {
+    var casas = [];
+    relatorios.forEach(function (r) { if (casas.indexOf(r.secao) < 0) casas.push(r.secao); });
+    var umaSo = casas.length === 1;
+
+    var primeiro = (nomePessoa || '').trim().split(/\s+/)[0] || '';
+    $('titulo-lista').textContent = primeiro ? saudacao() + ', ' + primeiro : 'Relatórios';
+
+    var grade = $('grade');
+    function desenhar(casa) {
+      grade.textContent = '';
+      var n = 0;
+      relatorios.forEach(function (r) {
+        if (casa && r.secao !== casa) return;
+        grade.appendChild(cartao(r, !casa && !umaSo));
+        n += 1;
       });
-      bloco.appendChild(grade);
-      alvo.appendChild(bloco);
-    });
+      /* A frase de baixo acompanha o filtro: ela diz o que está na tela. */
+      var quantos = n === 1 ? 'Um relatório liberado' : n + ' relatórios liberados';
+      var onde = casa || (umaSo ? casas[0] : '');
+      /* Nome da casa na frente, sem artigo: serve para "Shangrilá",
+         "Portal Beach" e "Motéis" sem o/a/os/as errado. */
+      $('sub-lista').textContent = onde
+        ? onde + ' — ' + quantos + ' para você.'
+        : quantos + ' para você, em ' + casas.length + ' casas da rede.';
+    }
+
+    /* A lateral vira filtro. Com uma casa só não há o que filtrar. */
+    var nav = $('casas');
+    nav.textContent = '';
+    if (!umaSo) {
+      ['Tudo'].concat(casas).forEach(function (rotulo, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = rotulo;
+        b.setAttribute('aria-current', i === 0 ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          nav.querySelectorAll('button').forEach(function (o) {
+            o.setAttribute('aria-current', String(o === b));
+          });
+          desenhar(i === 0 ? null : rotulo);
+        });
+        nav.appendChild(b);
+      });
+    }
+
+    desenhar(null);
   }
 
   /* Decide qual tela mostrar a partir do que o banco respondeu. */
@@ -85,7 +143,7 @@
     try {
       var rels = await P.meusRelatorios();
       if (!rels.length) { mostrar('espera'); return; }
-      desenharSecoes(rels);
+      desenharLista(rels, nome);
     } catch (e) {
       if (e.semPasse) { mostrar('entrar'); recado('erro-entrar', e.message); return; }
       recado('erro-lista', e.message);

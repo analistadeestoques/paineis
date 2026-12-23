@@ -170,3 +170,26 @@
   --serie-3: #6B8F71;
   --serie-4: #9C7FA6;
 }
+
+/* ==========================================================================
+   Portal de relatórios — a porta, não um painel. Visual "Recepção",
+   aprovado em 23/12/2026. Verde da casa, papel claro e título em serifa.
+   Os painéis continuam com as suas identidades; estas cores valem só aqui.
+   ========================================================================== */
+.sb-portal {
+  --cor-identidade: #113A30;   /* verde profundo da lateral */
+  --cor-destaque:   #115C49;   /* botões, links e foco sobre o claro */
+  --verde-fundo:    #0C2C25;   /* item escolhido na lateral */
+  --verde-borda:    #1D4A3E;
+  --verde-claro:    #6FC2A4;   /* só sobre o verde escuro */
+  --verde-texto:    #BFD3CB;   /* texto da lateral */
+  --verde-suave:    #7FA396;   /* texto secundário da lateral */
+
+  --fundo:       #F4F6F4;
+  --superficie:  #FFFFFF;
+  --borda:       #E0E6E2;
+  --texto:       #1A2420;
+  --texto-suave: #5C6B64;
+
+  --fonte-titulo: Fraunces, Georgia, "Times New Roman", serif;
+}

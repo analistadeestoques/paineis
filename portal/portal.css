@@ -1,19 +1,27 @@
 /* ==========================================================================
    Portal de relatórios — estilos. Depende de design-tokens/tokens.css e de
-   components/componentes.css. Layout aprovado na simulação de 22/12/2026.
-   A identidade da rede é o neutro da base comum: nenhuma cor nova.
+   components/componentes.css.
+   Visual "Recepção", aprovado na simulação de 23/12/2026 (quatro propostas
+   em simulacao-skins.html): lateral verde com as casas da rede, conteúdo
+   claro e o nome do relatório em serifa. As cores moram em tokens.css,
+   dentro de .sb-portal; aqui só o desenho da tela.
    ========================================================================== */
-body.sb-portal { --cor-identidade: var(--cor-neutro); --cor-destaque: var(--cor-identidade); }
 
 .tela[hidden] { display: none; }
 
 /* ---------- Porta de entrada ---------- */
-.porta { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-5); }
-.porta-caixa { width: 100%; max-width: 380px; background: var(--superficie); border: 1px solid var(--borda);
-               border-radius: var(--raio); box-shadow: var(--sombra); padding: var(--esp-6) var(--esp-5); }
+/* A porta é a mesma tela para entrar, criar acesso, nova senha e confirmar.
+   Fundo verde para a pessoa saber, antes de ler, que ainda está do lado de
+   fora; depois de entrar o fundo vira claro. */
+.porta { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-5);
+         background: var(--cor-identidade); }
+.porta-caixa { width: 100%; max-width: 390px; background: var(--superficie);
+               border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .25);
+               padding: var(--esp-6) var(--esp-5); }
 .marca { text-align: center; margin-bottom: var(--esp-5); }
-.marca-nome { font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; color: var(--cor-identidade); }
-.marca-sub { font-size: var(--fs-pequeno); color: var(--texto-suave); text-transform: uppercase; letter-spacing: .12em; }
+.marca-nome { font-family: var(--fonte-titulo); font-size: 1.5rem; line-height: 1.15;
+              color: var(--cor-identidade); }
+.marca-sub { font-size: var(--fs-pequeno); color: var(--texto-suave); margin-top: 2px; }
 .campo { display: block; margin-bottom: var(--esp-4); }
 .campo span { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); margin-bottom: var(--esp-1); }
 .campo input { width: 100%; font: inherit; padding: var(--esp-3); border: 1px solid var(--borda);
@@ -30,33 +38,92 @@ body.sb-portal { --cor-identidade: var(--cor-neutro); --cor-destaque: var(--cor-
           border: 1px solid color-mix(in srgb, var(--cor-falta) 40%, #fff); color: #8e3526; }
 .recado[hidden] { display: none; }
 
+/* ---------- Dentro: lateral + conteúdo ---------- */
+.recepcao { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+
+.lado { background: var(--cor-identidade); color: var(--verde-texto);
+        padding: var(--esp-5) 0; display: flex; flex-direction: column; }
+.lado-marca { padding: 0 22px var(--esp-5); }
+.lado-marca-nome { font-family: var(--fonte-titulo); font-size: 1.25rem; line-height: 1.1; color: #fff; }
+.lado-marca-sub { font-size: var(--fs-pequeno); color: var(--verde-suave); margin-top: var(--esp-1); }
+
+/* As casas da rede. Viram filtro da lista; some quando há uma casa só. */
+.lado-casas { display: flex; flex-direction: column; }
+.lado-casas button { font: inherit; text-align: left; cursor: pointer; background: none; border: 0;
+                     border-left: 3px solid transparent; padding: 11px 22px; color: var(--verde-texto); }
+.lado-casas button:hover { color: #fff; }
+.lado-casas button[aria-current="true"] { background: var(--verde-fundo); color: #fff;
+                                          border-left-color: var(--verde-claro); font-weight: 600; }
+.lado-casas button:focus-visible { outline: 3px solid var(--verde-claro); outline-offset: -3px; }
+
+.lado-pe { margin-top: auto; padding: var(--esp-4) 22px 0; border-top: 1px solid var(--verde-borda);
+           font-size: var(--fs-pequeno); color: var(--verde-suave); }
+.lado-pe b { display: block; color: #fff; font-weight: 500; font-size: var(--fs-base); }
+.lado-pe .sair { margin-top: var(--esp-1); }
+
+.corpo { padding: var(--esp-6) 44px; }
+.corpo-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--esp-5);
+              flex-wrap: wrap; padding-bottom: var(--esp-5); border-bottom: 1px solid var(--borda); }
+.corpo-topo h1 { font-family: var(--fonte-titulo); font-weight: 400; font-size: 2rem;
+                 letter-spacing: -.01em; margin: 0; }
+.corpo-sub { margin: var(--esp-1) 0 0; color: var(--texto-suave); }
+/* O "Quem vê o quê" é de administrador: fica em segundo plano, sem peso de
+   botão principal, para não disputar com os relatórios. */
+.botao-adm { font: inherit; text-decoration: none; padding: 9px 16px; border-radius: var(--raio);
+             border: 1px solid var(--cor-identidade); background: var(--superficie); color: var(--cor-identidade); }
+.botao-adm:hover { background: var(--cor-identidade); color: #fff; }
+.botao-adm:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
+.botao-adm[hidden] { display: none; }
+
+/* ---------- Os relatórios ---------- */
+.cartoes { display: grid; gap: var(--esp-3); margin-top: var(--esp-5);
+           grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.cartao { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--esp-4);
+          text-decoration: none; color: inherit; background: var(--superficie);
+          border: 1px solid var(--borda); border-radius: 10px; padding: var(--esp-4) 18px; }
+.cartao:hover { border-color: var(--cor-identidade); box-shadow: 0 6px 18px rgba(17, 58, 48, .10); }
+.cartao:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
+/* O selo leva a cor de identidade do painel que o cartão abre (coluna `cor`
+   da tabela `relatorios`): quem usa todo dia reconhece pela cor. */
+.cartao-selo { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
+               font-family: var(--fonte-titulo); font-size: 1.15rem; color: #fff;
+               background: var(--marca-cor, var(--cor-identidade)); }
+.cartao-nome { display: block; font-family: var(--fonte-titulo); font-size: 1.1rem; line-height: 1.25; }
+.cartao-casa { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); margin-top: 2px; }
+
 /* ---------- Aguardando liberação ---------- */
-.espera { max-width: 460px; margin: 0 auto; text-align: center; padding: var(--esp-6) var(--esp-5); }
+/* Mesma porta de entrada: quem aguarda ainda não está dentro. */
+.espera { text-align: center; }
 .espera-selo { width: 56px; height: 56px; margin: 0 auto var(--esp-4); border-radius: 50%;
                display: grid; place-items: center; font-size: 1.6rem;
                background: color-mix(in srgb, var(--cor-atencao) 18%, #fff); color: var(--cor-atencao); }
-.espera h2 { margin: 0 0 var(--esp-3); font-size: var(--fs-titulo-painel); }
+.espera h2 { font-family: var(--fonte-titulo); font-weight: 400; margin: 0 0 var(--esp-3); font-size: 1.3rem; }
 .espera p { margin: 0 0 var(--esp-3); color: var(--texto-suave); }
+.espera .quem { justify-content: center; margin-top: var(--esp-5);
+                padding-top: var(--esp-4); border-top: 1px solid var(--borda); }
 
 /* ---------- Quem entrou ---------- */
 .quem { display: flex; align-items: center; gap: var(--esp-3); font-size: var(--fs-pequeno); color: var(--texto-suave); }
 .quem b { color: var(--texto); font-size: var(--fs-base); font-weight: 600; }
-.sair { font: inherit; background: none; border: 0; color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
+.sair { font: inherit; font-size: var(--fs-pequeno); background: none; border: 0; padding: 0;
+        color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
+.lado-pe .sair { color: var(--verde-claro); }
 
-/* ---------- Seções e relatórios ---------- */
-.secao { margin-bottom: var(--esp-6); }
-.secao-titulo { display: flex; align-items: baseline; gap: var(--esp-3); margin: 0 0 var(--esp-3);
-                font-size: var(--fs-pequeno); font-weight: 700; letter-spacing: .12em;
-                text-transform: uppercase; color: var(--texto-suave); }
-.secao-titulo::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
-.cartoes { display: grid; gap: var(--esp-4); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.cartao { display: flex; flex-direction: column; gap: var(--esp-2); text-align: left; text-decoration: none;
-          background: var(--superficie); border: 1px solid var(--borda);
-          border-left: 4px solid var(--marca-cor, var(--cor-neutro));
-          border-radius: var(--raio); box-shadow: var(--sombra); padding: var(--esp-4); color: inherit; cursor: pointer; }
-.cartao:hover { border-color: var(--marca-cor, var(--cor-destaque)); transform: translateY(-1px); }
-.cartao:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
-.cartao-nome { font-weight: 600; font-size: var(--fs-titulo-secao); }
-.cartao-data { font-size: var(--fs-pequeno); color: var(--texto-suave); }
-.rodape-dados { margin-top: var(--esp-5); padding-top: var(--esp-4); border-top: 1px solid var(--borda);
-                font-size: var(--fs-pequeno); color: var(--texto-suave); text-align: right; }
+/* ---------- Celular ---------- */
+/* A lateral deita e vira uma faixa no topo; as casas viram pastilhas. */
+@media (max-width: 760px) {
+  .recepcao { grid-template-columns: minmax(0, 1fr); }
+  .lado { padding: var(--esp-4) 18px; gap: var(--esp-3); }
+  .lado-marca { display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; }
+  .lado-marca-sub { margin: 0; }
+  .lado-casas { flex-direction: row; flex-wrap: wrap; gap: var(--esp-2); }
+  .lado-casas button { padding: 6px 14px; border-left: 0; border-radius: 999px;
+                       border: 1px solid var(--verde-borda); }
+  .lado-casas button[aria-current="true"] { border-color: var(--verde-claro); }
+  .lado-pe { margin: 0; padding: var(--esp-3) 0 0; display: flex; align-items: baseline; gap: var(--esp-3); }
+  .lado-pe b { display: inline; }
+  .lado-pe .sair { margin: 0; }
+  .corpo { padding: var(--esp-5) 18px; }
+  .corpo-topo h1 { font-size: 1.6rem; }
+  .cartoes { grid-template-columns: minmax(0, 1fr); }
+}
