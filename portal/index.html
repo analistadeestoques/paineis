@@ -32,8 +32,47 @@
         <input type="password" id="e-senha" autocomplete="current-password" required></label>
       <button type="submit" class="sb-botao largo" id="b-entrar">Entrar</button>
       <button type="button" class="link-secundario" data-ir="criar">Ainda não tenho acesso</button>
-      <p class="aviso">Esqueceu a senha? Fale com o Breno, do controle de estoques.</p>
+      <button type="button" class="link-secundario" data-ir="esqueci">Esqueci minha senha</button>
     </form>
+  </div>
+</section>
+
+<!-- ------------------------------------------------ Esqueci minha senha -->
+<!-- Pede o e-mail e manda o link de "nova senha". Não diz se o e-mail existe:
+     isso entregaria a estranhos quem tem acesso aos relatórios. -->
+<section class="tela" id="tela-esqueci" hidden>
+  <div class="porta">
+    <form class="porta-caixa" id="form-esqueci" autocomplete="on">
+      <div class="marca">
+        <div class="marca-nome">Rede Soberano</div>
+        <div class="marca-sub">Esqueci minha senha</div>
+      </div>
+      <p class="recado" id="erro-esqueci" role="status" hidden></p>
+      <p>Escreva o seu e-mail. Vamos mandar uma mensagem com um link para você
+         criar uma senha nova.</p>
+      <label class="campo"><span>Seu e-mail</span>
+        <input type="email" id="q-email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+      <button type="submit" class="sb-botao largo" id="b-esqueci">Mandar o link</button>
+      <button type="button" class="link-secundario" data-ir="entrar">Voltar para a entrada</button>
+    </form>
+  </div>
+</section>
+
+<!-- --------------------------------------------- O link de senha foi enviado -->
+<section class="tela" id="tela-enviado" hidden>
+  <div class="porta">
+    <div class="porta-caixa">
+      <div class="marca">
+        <div class="marca-nome">Rede Soberano</div>
+        <div class="marca-sub">Olhe o seu e-mail</div>
+      </div>
+      <div class="espera-selo" aria-hidden="true">✉️</div>
+      <p>Se existir um acesso com o e-mail <b id="email-enviado"></b>, a mensagem
+         com o link já está a caminho. Clique no link e crie a sua senha nova.</p>
+      <p class="aviso">Não chegou em alguns minutos? Olhe no lixo eletrônico e confira
+         se o e-mail está escrito certo.</p>
+      <button type="button" class="sb-botao largo" data-ir="entrar">Voltar para a entrada</button>
+    </div>
   </div>
 </section>
 

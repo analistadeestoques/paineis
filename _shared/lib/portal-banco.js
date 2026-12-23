@@ -149,7 +149,7 @@
       });
     } catch (err) {
       if (err.codigo === 'user_already_exists' || /already|registered/i.test(err.message || '')) {
-        throw new Error('Já existe um acesso com esse e-mail. Se for você, entre com a sua senha; se não lembrar, fale com o Breno, do controle de estoques.');
+        throw new Error('Já existe um acesso com esse e-mail. Se for você, entre com a sua senha; se não lembrar, use "Esqueci minha senha" na tela de entrada.');
       }
       if (err.codigo === 'email_address_invalid') throw new Error('O servidor não aceitou esse e-mail. Confira se está escrito certo.');
       if (err.status === 429) throw new Error('Muitos cadastros em pouco tempo. Espere alguns minutos e tente de novo.');
@@ -159,6 +159,26 @@
        devolve passe nenhum, e a pessoa tem de clicar no link do e-mail. */
     if (r && r.access_token) { guardarPasse(r); return { entrou: true }; }
     return { entrou: false, email: e };
+  }
+
+  /* ------------------------------------------------- esqueci minha senha */
+  /* Manda o e-mail com o link de "nova senha". O link volta para o endereço
+     que está no Site URL do Supabase (a porta do portal), e quem chega por
+     ele cai na tela de nova senha, pelo passeDoLink().
+
+     De propósito NÃO dizemos se o e-mail existe ou não: o Supabase responde
+     igual nos dois casos, e repetir isso aqui seria entregar a estranhos
+     quais endereços têm acesso aos relatórios. */
+  async function pedirNovaSenha(email) {
+    var e = limparEmail(email);
+    if (!emailValido(e)) throw new Error('Esse e-mail não parece certo. Confira antes de continuar.');
+    try {
+      await pedirCru('/auth/v1/recover', { method: 'POST', body: JSON.stringify({ email: e }) });
+    } catch (err) {
+      if (err.status === 429) throw new Error('Já pedimos um e-mail há pouco. Espere alguns minutos e tente de novo.');
+      throw err;
+    }
+    return { email: e };
   }
 
   /* A linha de cadastro desta pessoa, criada na primeira entrada. */
@@ -257,7 +277,7 @@
   S.Portal = {
     entrar: entrar, criarAcesso: criarAcesso, sair: sair, renovar: renovar,
     dadosDoRelatorio: dadosDoRelatorio, abrirRelatorio: abrirRelatorio,
-    passeDoLink: passeDoLink, trocarSenha: trocarSenha,
+    passeDoLink: passeDoLink, trocarSenha: trocarSenha, pedirNovaSenha: pedirNovaSenha,
     meuCadastro: meuCadastro, criarCadastro: criarCadastro, meusRelatorios: meusRelatorios,
     pedir: pedir, token: token, passe: passe,
     limparEmail: limparEmail, emailValido: emailValido

@@ -11,7 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   function mostrar(nome) {
-    ['entrar', 'criar', 'confirmar', 'nova-senha', 'espera', 'lista'].forEach(function (t) {
+    ['entrar', 'criar', 'esqueci', 'enviado', 'confirmar', 'nova-senha', 'espera', 'lista'].forEach(function (t) {
       $('tela-' + t).hidden = (t !== nome);
     });
     window.scrollTo(0, 0);
@@ -168,7 +168,7 @@
   /* ----------------------------------------------------------- eventos */
   document.querySelectorAll('[data-ir]').forEach(function (b) {
     b.addEventListener('click', function () {
-      recado('erro-entrar', ''); recado('erro-criar', '');
+      recado('erro-entrar', ''); recado('erro-criar', ''); recado('erro-esqueci', '');
       mostrar(b.dataset.ir);
     });
   });
@@ -208,6 +208,22 @@
     } finally { ocupado(botao, false); }
   });
 
+  /* Esqueci minha senha: pede o e-mail e manda o link. A tela seguinte é a
+     mesma dê o e-mail certo ou errado, de propósito (ver portal-banco.js). */
+  $('form-esqueci').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    recado('erro-esqueci', '');
+    var botao = $('b-esqueci');
+    ocupado(botao, true, 'Mandando…');
+    try {
+      var r = await P.pedirNovaSenha($('q-email').value);
+      $('email-enviado').textContent = r.email;
+      mostrar('enviado');
+    } catch (e) {
+      recado('erro-esqueci', e.message);
+    } finally { ocupado(botao, false); }
+  });
+
   $('form-nova-senha').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     recado('erro-nova', '');
@@ -219,7 +235,7 @@
       $('n-senha').value = ''; $('n-senha2').value = '';
       await abrir();
     } catch (e) {
-      recado('erro-nova', e.semPasse ? 'Esse link já venceu. Peça outro ao Breno, do controle de estoques.' : e.message);
+      recado('erro-nova', e.semPasse ? 'Esse link já venceu. Peça outro em "Esqueci minha senha", na tela de entrada.' : e.message);
     } finally { ocupado(botao, false); }
   });
 
