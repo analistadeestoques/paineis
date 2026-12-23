@@ -161,7 +161,7 @@
       $('n-senha').value = ''; $('n-senha2').value = '';
       await abrir();
     } catch (e) {
-      recado('erro-nova', e.semPasse ? 'Esse link já venceu. Peça outro ao Jorge, do controle de estoques.' : e.message);
+      recado('erro-nova', e.semPasse ? 'Esse link já venceu. Peça outro ao Breno, do controle de estoques.' : e.message);
     } finally { ocupado(botao, false); }
   });
 

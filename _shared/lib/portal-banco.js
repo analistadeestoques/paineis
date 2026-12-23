@@ -149,7 +149,7 @@
       });
     } catch (err) {
       if (err.codigo === 'user_already_exists' || /already|registered/i.test(err.message || '')) {
-        throw new Error('Já existe um acesso com esse e-mail. Se for você, entre com a sua senha; se não lembrar, fale com o Jorge, do controle de estoques.');
+        throw new Error('Já existe um acesso com esse e-mail. Se for você, entre com a sua senha; se não lembrar, fale com o Breno, do controle de estoques.');
       }
       if (err.codigo === 'email_address_invalid') throw new Error('O servidor não aceitou esse e-mail. Confira se está escrito certo.');
       if (err.status === 429) throw new Error('Muitos cadastros em pouco tempo. Espere alguns minutos e tente de novo.');
@@ -250,7 +250,7 @@
       if (e.semPasse) { location.href = porta; return null; }
       throw e;
     }
-    if (!d) throw Object.assign(new Error('Você não tem acesso a este relatório. Fale com o Jorge, do controle de estoques.'), { semAcesso: true });
+    if (!d) throw Object.assign(new Error('Você não tem acesso a este relatório. Fale com o Breno, do controle de estoques.'), { semAcesso: true });
     return d;
   }
 
