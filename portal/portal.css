@@ -61,7 +61,9 @@
 .lado-pe { margin-top: auto; padding: var(--esp-4) 22px 0; border-top: 1px solid var(--verde-borda);
            font-size: var(--fs-pequeno); color: var(--verde-suave); }
 .lado-pe b { display: block; color: #fff; font-weight: 500; font-size: var(--fs-base); }
-.lado-pe .sair { margin-top: var(--esp-1); }
+.lado-pe .sair, .lado-pe .elo { margin-top: var(--esp-1); }
+/* Os dois ficam lado a lado: sem um respiro, viram uma palavra so. */
+.lado-pe .elo { margin-right: var(--esp-3); }
 
 .corpo { padding: var(--esp-6) 44px; }
 .corpo-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--esp-5);
@@ -107,9 +109,10 @@
 /* ---------- Quem entrou ---------- */
 .quem { display: flex; align-items: center; gap: var(--esp-3); font-size: var(--fs-pequeno); color: var(--texto-suave); }
 .quem b { color: var(--texto); font-size: var(--fs-base); font-weight: 600; }
-.sair { font: inherit; font-size: var(--fs-pequeno); background: none; border: 0; padding: 0;
+/* O "trocar senha" ao lado do "sair": mesmo peso, mesma aparencia. */
+.sair, .elo { font: inherit; font-size: var(--fs-pequeno); background: none; border: 0; padding: 0;
         color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
-.lado-pe .sair { color: var(--verde-claro); }
+.lado-pe .sair, .lado-pe .elo { color: var(--verde-claro); }
 
 /* ---------- Celular ---------- */
 /* A lateral deita e vira uma faixa no topo; as casas viram pastilhas. */
@@ -124,7 +127,7 @@
   .lado-casas [aria-current="true"] { border-color: var(--verde-claro); }
   .lado-pe { margin: 0; padding: var(--esp-3) 0 0; display: flex; align-items: baseline; gap: var(--esp-3); }
   .lado-pe b { display: inline; }
-  .lado-pe .sair { margin: 0; }
+  .lado-pe .sair, .lado-pe .elo { margin: 0; }
   .corpo { padding: var(--esp-5) 18px; }
   .corpo-topo h1 { font-size: 1.6rem; }
   .cartoes { grid-template-columns: minmax(0, 1fr); }

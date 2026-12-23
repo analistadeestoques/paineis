@@ -181,6 +181,38 @@
     return { email: e };
   }
 
+  /* ------------------------------------------------ trocar a própria senha */
+  /* Para quem já está dentro e lembra da senha de agora. Pedimos a senha
+     atual de propósito: sem isso, quem pegasse o computador destravado de um
+     diretor trocaria a senha dele e tomaria a conta. A conferência é feita
+     entrando de novo — é o cofre que diz se a senha confere, não este
+     arquivo — e o passe que volta de lá substitui o antigo. */
+  async function trocarMinhaSenha(senhaDeAgora, nova) {
+    var p = passe();
+    if (!p) throw Object.assign(new Error('A sua sessão expirou. Entre de novo.'), { semPasse: true });
+    if (String(nova || '').length < 6) throw new Error('A senha nova precisa ter 6 caracteres ou mais.');
+    if (nova === senhaDeAgora) throw new Error('A senha nova é igual à de agora. Escolha outra.');
+
+    var email = p.email;
+    if (!email) {
+      var eu = await pedir('/auth/v1/user');
+      email = (eu && eu.email) || '';
+    }
+    if (!email) throw Object.assign(new Error('A sua sessão expirou. Entre de novo.'), { semPasse: true });
+
+    try {
+      guardarPasse(await pedirCru('/auth/v1/token?grant_type=password', {
+        method: 'POST', body: JSON.stringify({ email: email, password: senhaDeAgora })
+      }));
+    } catch (err) {
+      if (err.status === 400) throw new Error('A senha de agora não confere.');
+      if (err.status === 429) throw new Error('Muitas tentativas em pouco tempo. Espere alguns minutos.');
+      throw err;
+    }
+    await pedir('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: nova }) });
+    return true;
+  }
+
   /* A linha de cadastro desta pessoa, criada na primeira entrada. */
   async function criarCadastro(p) {
     var q = p || passe();
@@ -278,6 +310,7 @@
     entrar: entrar, criarAcesso: criarAcesso, sair: sair, renovar: renovar,
     dadosDoRelatorio: dadosDoRelatorio, abrirRelatorio: abrirRelatorio,
     passeDoLink: passeDoLink, trocarSenha: trocarSenha, pedirNovaSenha: pedirNovaSenha,
+    trocarMinhaSenha: trocarMinhaSenha,
     meuCadastro: meuCadastro, criarCadastro: criarCadastro, meusRelatorios: meusRelatorios,
     pedir: pedir, token: token, passe: passe,
     limparEmail: limparEmail, emailValido: emailValido

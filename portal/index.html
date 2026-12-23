@@ -58,6 +58,29 @@
   </div>
 </section>
 
+<!-- ---------------------------------------------------- Trocar a senha -->
+<!-- Para quem já está dentro. Pede a senha de agora: sem isso, quem pegasse
+     um computador destravado tomaria a conta. -->
+<section class="tela" id="tela-trocar" hidden>
+  <div class="porta">
+    <form class="porta-caixa" id="form-trocar" autocomplete="on">
+      <div class="marca">
+        <div class="marca-nome">Rede Soberano</div>
+        <div class="marca-sub">Trocar a senha</div>
+      </div>
+      <p class="recado" id="erro-trocar" role="status" hidden></p>
+      <label class="campo"><span>A senha de agora</span>
+        <input type="password" id="t-atual" autocomplete="current-password" required></label>
+      <label class="campo"><span>A senha nova (6 caracteres ou mais)</span>
+        <input type="password" id="t-senha" autocomplete="new-password" minlength="6" required></label>
+      <label class="campo"><span>Repita a senha nova</span>
+        <input type="password" id="t-senha2" autocomplete="new-password" minlength="6" required></label>
+      <button type="submit" class="sb-botao largo" id="b-trocar">Salvar a senha</button>
+      <button type="button" class="link-secundario" data-ir="lista">Voltar aos relatórios</button>
+    </form>
+  </div>
+</section>
+
 <!-- --------------------------------------------- O link de senha foi enviado -->
 <section class="tela" id="tela-enviado" hidden>
   <div class="porta">
@@ -165,6 +188,7 @@
       <nav class="lado-casas" id="casas" aria-label="Casas da rede"></nav>
       <div class="lado-pe">
         <b id="nome-lista"></b>
+        <button type="button" class="elo" data-ir="trocar">trocar senha</button>
         <button type="button" class="sair">sair</button>
       </div>
     </aside>

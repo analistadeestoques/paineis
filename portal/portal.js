@@ -11,7 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   function mostrar(nome) {
-    ['entrar', 'criar', 'esqueci', 'enviado', 'confirmar', 'nova-senha', 'espera', 'lista'].forEach(function (t) {
+    ['entrar', 'criar', 'esqueci', 'enviado', 'confirmar', 'nova-senha', 'trocar', 'espera', 'lista'].forEach(function (t) {
       $('tela-' + t).hidden = (t !== nome);
     });
     window.scrollTo(0, 0);
@@ -168,7 +168,8 @@
   /* ----------------------------------------------------------- eventos */
   document.querySelectorAll('[data-ir]').forEach(function (b) {
     b.addEventListener('click', function () {
-      recado('erro-entrar', ''); recado('erro-criar', ''); recado('erro-esqueci', '');
+      recado('erro-entrar', ''); recado('erro-criar', '');
+      recado('erro-esqueci', ''); recado('erro-trocar', '');
       mostrar(b.dataset.ir);
     });
   });
@@ -221,6 +222,24 @@
       mostrar('enviado');
     } catch (e) {
       recado('erro-esqueci', e.message);
+    } finally { ocupado(botao, false); }
+  });
+
+  /* Trocar a senha estando dentro. Volta para a lista com a senha nova já
+     valendo — o passe foi refeito lá dentro, então ninguém é posto para fora. */
+  $('form-trocar').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    recado('erro-trocar', '');
+    if ($('t-senha').value !== $('t-senha2').value) { recado('erro-trocar', 'As duas senhas novas não são iguais.'); return; }
+    var botao = $('b-trocar');
+    ocupado(botao, true, 'Salvando…');
+    try {
+      await P.trocarMinhaSenha($('t-atual').value, $('t-senha').value);
+      $('t-atual').value = ''; $('t-senha').value = ''; $('t-senha2').value = '';
+      await abrir();
+    } catch (e) {
+      if (e.semPasse) { mostrar('entrar'); recado('erro-entrar', e.message); return; }
+      recado('erro-trocar', e.message);
     } finally { ocupado(botao, false); }
   });
 
