@@ -15,8 +15,16 @@
 </main>
 
 <script src="../../_shared/lib/formatacao.js"></script>
+<!-- O portal vem primeiro: e ele quem manda a pessoa para o login. -->
+<script src="../../_shared/lib/config-portal.js"></script>
+<script src="../../_shared/lib/portal-banco.js"></script>
 <script src="../../_shared/lib/leitura-planilha.js"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
+<!-- A leitura normal vem da copia que o PortalCopia.gs guarda de
+     madrugada no banco. So o botao Atualizar vai ao Google. A copia
+     traz as DUAS unidades, porque grupos e precos de uma completam
+     os da outra; o filtro por unidade continua sendo na tela. -->
+<script>Soberano.planilha.doPortal('shangrila/faltas-pdvs');</script>
 <script src="../../_shared/lib/faltas-pdvs-leitura.js"></script>
 <script src="../../_shared/components/ajuda.js"></script>
 <script src="../../_shared/components/header-painel.js"></script>

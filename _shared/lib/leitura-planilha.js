@@ -25,6 +25,26 @@
     cfg.chave = (opcoes && opcoes.chave) || '';
   }
 
+  /* ---------------------------------------------------------------------
+     A COPIA DO BANCO (23/12/2026).
+     O PortalCopia.gs guarda de madrugada, em relatorio_dados, exatamente a
+     resposta que este arquivo buscava no endpoint. O painel que chamar
+     `doPortal('<chave do relatorio>')` passa a ler de la: abre em menos de
+     1 s, contra os 11 a 12 s de ler as planilhas na hora.
+     O botao Atualizar do cabecalho chama `aoVivoUmaVez()` antes de recarregar,
+     e so aquela leitura vai ao Google. Ver ROTEIRO_PAINEIS_NO_BANCO.md.
+     --------------------------------------------------------------------- */
+  var portal = { chave: '', quando: '', umaAoVivo: false };
+  function doPortal(chaveRelatorio) { portal.chave = String(chaveRelatorio || ''); }
+  function aoVivoUmaVez() { portal.umaAoVivo = true; }
+  function quandoDoPortal() { return portal.quando; }
+  /* Avisa quem mostra o carimbo na tela (header-painel.js) de quando e o que
+     acabou de ser lido. '' quer dizer "lido agora, ao vivo". */
+  function avisarQuando(quando) {
+    portal.quando = quando || '';
+    try { window.dispatchEvent(new CustomEvent('soberano:lido', { detail: { quando: portal.quando } })); } catch (e) { /* navegador antigo */ }
+  }
+
   function erro(codigo, mensagem) {
     var e = new Error(mensagem);
     e.codigo = codigo;
@@ -55,6 +75,16 @@
    * opcoes: { contem, arquivo, acao: 'listar' }
    */
   async function lerFonte(fonte, opcoes) {
+    if (portal.chave && !portal.umaAoVivo && window.Soberano && window.Soberano.Portal) {
+      var d = await window.Soberano.Portal.abrirRelatorio(portal.chave);
+      /* Sem passe, o abrirRelatorio ja mandou a pessoa para a porta do portal
+         e esta pagina esta saindo. Devolver uma promessa que nunca termina
+         deixa a tela no "carregando" ate a troca, em vez de piscar um erro. */
+      if (!d) return new Promise(function () {});
+      avisarQuando(d.atualizadoEm || '');
+      return abrirXlsx(d.conteudo);
+    }
+    portal.umaAoVivo = false;
     if (!cfg.url || !cfg.chave) {
       throw erro('sem_config', 'Fonte de dados não configurada: preencha _shared/lib/config-dados.js.');
     }
@@ -78,7 +108,18 @@
     }
     if (!dados.ok) throw erro('endpoint', dados.erro || 'O Apps Script recusou a leitura.');
 
-    dados.arquivos.forEach(function (a) {
+    avisarQuando('');
+    return abrirXlsx(dados);
+  }
+
+  /**
+   * Abre os .xlsx de uma resposta já lida e devolve a mesma resposta, com as
+   * abas no lugar do base64. O `lerFonte` chama isto sozinho; quem lê a MESMA
+   * resposta de outro lugar — a cópia guardada no banco do portal, por
+   * exemplo — precisa chamar, senão o .xlsx chega e não é lido.
+   */
+  function abrirXlsx(dados) {
+    (dados && dados.arquivos || []).forEach(function (a) {
       if (a.tipo === 'xlsx' && a.base64) {
         a.abas = abasDoXlsx(a.base64);
         delete a.base64;
@@ -125,6 +166,10 @@
   S.planilha = {
     configurar: configurar,
     lerFonte: lerFonte,
+    abrirXlsx: abrirXlsx,
+    doPortal: doPortal,
+    aoVivoUmaVez: aoVivoUmaVez,
+    quandoDoPortal: quandoDoPortal,
     ler: ler,
     linhasParaObjetos: linhasParaObjetos,
     get configurada() { return !!(cfg.url && cfg.chave); }

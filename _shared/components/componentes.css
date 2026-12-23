@@ -26,6 +26,9 @@ body.sb-painel {
 .sb-header h1 { font-size: var(--fs-titulo-painel); font-weight: 600; margin: 0; }
 .sb-header-acoes { display: flex; align-items: center; gap: var(--esp-3); }
 .sb-header-erro { color: var(--cor-negativo); font-size: var(--fs-pequeno); }
+/* De quando é a cópia que está na tela (23/12/2026). Discreto: é informação
+   de contexto, não um aviso. */
+.sb-header-quando { color: var(--texto-suave); font-size: var(--fs-pequeno); }
 
 .sb-botao {
   font: inherit; font-weight: 600; cursor: pointer;

@@ -30,6 +30,16 @@
 
     var dir = document.createElement('div');
     dir.className = 'sb-header-acoes';
+    /* De quando e o numero que esta na tela. Com a copia do banco (23/12/2026)
+       o painel abre com o que foi lido de madrugada, e copia velha nunca pode
+       passar por numero de agora. Lido ao vivo pelo botao, o carimbo some. */
+    var quando = document.createElement('span');
+    quando.className = 'sb-header-quando';
+    quando.setAttribute('role', 'status');
+    dir.appendChild(quando);
+    window.addEventListener('soberano:lido', function (e) {
+      quando.textContent = textoQuando((e.detail || {}).quando);
+    });
     var erro = document.createElement('span');
     erro.className = 'sb-header-erro';
     erro.setAttribute('role', 'status');
@@ -45,6 +55,8 @@
         botao.disabled = true;
         botao.textContent = 'Atualizando…';
         erro.textContent = '';
+        /* O Atualizar e o caminho do numero do minuto: so ele vai ao Google. */
+        if (S.planilha && S.planilha.aoVivoUmaVez) S.planilha.aoVivoUmaVez();
         try {
           await c.onAtualizar();
         } catch (e) {
@@ -60,6 +72,15 @@
 
     header.appendChild(dir);
     return header;
+  }
+
+  function doisDigitos(n) { return (n < 10 ? '0' : '') + n; }
+  function textoQuando(quando) {
+    if (!quando) return '';
+    var d = new Date(quando);
+    if (isNaN(d.getTime())) return '';
+    return 'Atualizado em ' + doisDigitos(d.getDate()) + '/' + doisDigitos(d.getMonth() + 1) +
+      ' às ' + doisDigitos(d.getHours()) + ':' + doisDigitos(d.getMinutes());
   }
 
   S.headerPainel = headerPainel;

@@ -350,6 +350,11 @@ svg .f-buf { fill: var(--s-buf); }
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- O portal vem primeiro: e ele quem manda a pessoa para o login antes de a
+     pagina tentar qualquer leitura. leitura-planilha.js e config-dados.js
+     continuam aqui porque o botao "Atualizar agora" le as planilhas ao vivo. -->
+<script src="../../_shared/lib/config-portal.js"></script>
+<script src="../../_shared/lib/portal-banco.js"></script>
 <script src="../../_shared/lib/leitura-planilha.js"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <script src="consumo-leitura.js"></script>
@@ -1555,12 +1560,31 @@ svg .f-buf { fill: var(--s-buf); }
   function norm(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase(); }
   function nv(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; }
-  // ---------- leitura das planilhas pelo endpoint do Apps Script ----------
+  // ---------- de onde vem a leitura ----------
+  // Normalmente do BANCO: a copia das 5h (PortalCopia.gs) guarda em
+  // relatorio_dados exatamente a resposta que o endpoint devolvia, entao o
+  // resto desta pagina nao sabe a diferenca. Abre em menos de 1 s, contra os
+  // 11 a 12 s de ler as quatro planilhas na hora (medido em 23/12/2026).
+  // Ao vivo so pelo botao "Atualizar agora", para quem quiser o numero do
+  // minuto. Ver ROTEIRO_PAINEIS_NO_BANCO.md.
+  var COPIA_EM = null;   // de quando e a copia do banco; null quando foi ao vivo
+  async function lerFonte(aoVivo) {
+    if (aoVivo) { COPIA_EM = null; return window.Soberano.planilha.lerFonte('consumo'); }
+    var d = await window.Soberano.Portal.abrirRelatorio('portal-beach/consumo-por-setor');
+    if (!d) return null;                  // sem login: ja foi mandada para o portal
+    COPIA_EM = d.atualizadoEm || '';
+    /* A copia do banco traz o .xlsx da 3 Coracoes ainda em base64, como o
+       endpoint devolve. Quem abria era o lerFonte; aqui tem de ser pedido.
+       Sem isto a 3 Coracoes some do Cafe da manha e novembro volta a
+       R$ 214.342 (visto no teste de 23/12/2026). */
+    return window.Soberano.planilha.abrirXlsx(d.conteudo);
+  }
   // As regras de leitura e de calculo sao as de consumo-leitura.js (Soberano.consumo),
   // conferidas contra as planilhas: aqui so montamos a tela com o resultado.
-  async function lerPlanilhas() {
+  async function lerPlanilhas(aoVivo) {
     var C = window.Soberano.consumo;
-    var r = await window.Soberano.planilha.lerFonte('consumo');
+    var r = await lerFonte(aoVivo);
+    if (!r) return null;
     var cafe = null, coz = null, buf = null, cor = null;
     r.arquivos.forEach(function (a) {
       var n = norm(a.nome);
@@ -1578,32 +1602,45 @@ svg .f-buf { fill: var(--s-buf); }
     corSetData(cor ? C._parseCor(cor) : []);
     return D2;
   }
-  async function loadLive() {
+  async function loadLive(aoVivo) {
     if (live.busy) return;
     live.busy = true; var btn = $('#refresh'); if (btn) btn.disabled = true;
+    if (aoVivo) $('#live').textContent = 'Lendo as planilhas do Google Drive...';
     try {
-      var dados = await lerPlanilhas();
+      var dados = await lerPlanilhas(aoVivo);
+      if (!dados) return;                 // sem login: a pagina esta saindo para o portal
       src.mode = 'live'; src.at = new Date();
       corStat.mode = 'live'; corStat.at = src.at; corStat.err = '';
       SEMLIVE = false;
       applyData(dados);
       live.ok = true; live.last = Date.now();
-      $('#live').textContent = 'Lido as ' + two(src.at.getHours()) + ':' + two(src.at.getMinutes()) + '.' +
+      $('#live').textContent = quandoTexto() +
         (BUFFAIL ? ' Nao consegui ler a planilha do Buffet (' + BUFFAIL + '): a Cozinha esta sem os lancamentos mais recentes do Buffet.' : '');
       try { renderNotes(); decorate(); } catch (e) { }
     } catch (e) {
       SEMLIVE = true;
-      $('#live').textContent = 'Nao foi possivel ler as planilhas: ' + ((e && e.message) ? e.message : e);
+      $('#live').textContent = (e && e.semAcesso)
+        ? e.message
+        : 'Nao foi possivel ler os dados: ' + ((e && e.message) ? e.message : e);
       try { renderNotes(); decorate(); } catch (e2) { }
     } finally {
       live.busy = false; if (btn) btn.disabled = false;
     }
   }
+  // Copia velha nunca pode passar por numero de agora: o alto da tela diz de
+  // quando ela e. Lido ao vivo, continua dizendo a hora, como antes.
+  function quandoTexto() {
+    if (!COPIA_EM) return 'Lido as ' + two(src.at.getHours()) + ':' + two(src.at.getMinutes()) + '.';
+    var d = new Date(COPIA_EM);
+    if (isNaN(d.getTime())) return 'Lido do banco.';
+    return 'Atualizado em ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) +
+      ' as ' + two(d.getHours()) + ':' + two(d.getMinutes()) + '.';
+  }
 
   if ($('#item-sel')) $('#item-sel').addEventListener('change', function () { st.item = this.value; renderTop(); renderItem(); });
   initConf();
-  $('#live').textContent = 'Lendo as planilhas do Google Drive...';
-  $('#refresh').addEventListener('click', function () { loadLive(); });
+  $('#live').textContent = 'Carregando...';
+  $('#refresh').addEventListener('click', function () { loadLive(true); });
   setInterval(function () { if (!document.hidden && live.ok && Date.now() - live.last > 270000) loadLive(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && live.ok && Date.now() - live.last > 120000) loadLive(); });
   loadLive();
