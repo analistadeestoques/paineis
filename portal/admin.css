@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Tela do administrador do portal. Depende de portal.css.
+   ========================================================================== */
+.faixa-aguardando { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3);
+                    background: color-mix(in srgb, var(--cor-atencao) 14%, #fff);
+                    border: 1px solid color-mix(in srgb, var(--cor-atencao) 45%, #fff);
+                    border-radius: var(--raio); padding: var(--esp-3) var(--esp-4); margin-bottom: var(--esp-5); }
+.faixa-aguardando b { color: var(--texto); }
+.faixa-aguardando[hidden] { display: none; }
+
+.aviso-ok { margin: 0 0 var(--esp-4); padding: var(--esp-3); border-radius: var(--raio);
+            font-size: var(--fs-pequeno); color: #1d6f66;
+            background: color-mix(in srgb, var(--cor-sobra) 12%, #fff);
+            border: 1px solid color-mix(in srgb, var(--cor-sobra) 40%, #fff); }
+.aviso-ok[hidden] { display: none; }
+
+.admin-grade { display: grid; gap: var(--esp-5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .admin-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+
+.bloco { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+         box-shadow: var(--sombra); overflow: hidden; align-self: start; }
+.bloco[hidden] { display: none; }
+.bloco h2 { margin: 0; padding: var(--esp-4); font-size: var(--fs-titulo-secao); border-bottom: 1px solid var(--borda); }
+.corpo { padding: var(--esp-4); }
+.vazio { padding: var(--esp-5); margin: 0; color: var(--texto-suave); text-align: center; }
+.vazio[hidden] { display: none; }
+
+table.pessoas { width: 100%; border-collapse: collapse; font-size: var(--fs-base); }
+table.pessoas th, table.pessoas td { padding: var(--esp-3) var(--esp-4); text-align: left; border-bottom: 1px solid var(--grade); }
+table.pessoas th { font-size: var(--fs-pequeno); text-transform: uppercase; letter-spacing: .06em;
+                   color: var(--texto-suave); font-weight: 600; }
+table.pessoas tbody tr { cursor: pointer; }
+table.pessoas tbody tr:hover td { background: var(--grade); }
+table.pessoas tr.sel td { background: color-mix(in srgb, var(--cor-destaque) 8%, #fff); }
+.login-pessoa { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); }
+
+.selo { display: inline-block; font-size: var(--fs-pequeno); font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.selo.ativo  { background: color-mix(in srgb, var(--cor-sobra) 16%, #fff); color: #1d6f66; }
+.selo.espera { background: color-mix(in srgb, var(--cor-atencao) 20%, #fff); color: #8a5c08; }
+.selo.bloq   { background: color-mix(in srgb, var(--cor-falta) 14%, #fff); color: #8e3526; }
+.selo.equipe { background: var(--grade); color: var(--texto-suave); }
+
+.grupo { margin-bottom: var(--esp-4); }
+.grupo-titulo { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--fs-pequeno);
+                font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+                color: var(--texto-suave); margin-bottom: var(--esp-2); }
+.marcar { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1) 0; cursor: pointer; }
+.marcar input { width: 17px; height: 17px; accent-color: var(--cor-destaque); }
+.filhos { margin-left: var(--esp-5); }
+
+.acoes-pessoa { display: flex; flex-wrap: wrap; gap: var(--esp-2); padding-top: var(--esp-4); border-top: 1px solid var(--borda); }
+.sb-botao.fraco  { background: var(--superficie); color: var(--cor-destaque); }
+.sb-botao.perigo { background: var(--superficie); color: var(--cor-falta); border-color: var(--cor-falta); }

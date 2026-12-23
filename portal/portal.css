@@ -1,0 +1,62 @@
+/* ==========================================================================
+   Portal de relatórios — estilos. Depende de design-tokens/tokens.css e de
+   components/componentes.css. Layout aprovado na simulação de 22/12/2026.
+   A identidade da rede é o neutro da base comum: nenhuma cor nova.
+   ========================================================================== */
+body.sb-portal { --cor-identidade: var(--cor-neutro); --cor-destaque: var(--cor-identidade); }
+
+.tela[hidden] { display: none; }
+
+/* ---------- Porta de entrada ---------- */
+.porta { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-5); }
+.porta-caixa { width: 100%; max-width: 380px; background: var(--superficie); border: 1px solid var(--borda);
+               border-radius: var(--raio); box-shadow: var(--sombra); padding: var(--esp-6) var(--esp-5); }
+.marca { text-align: center; margin-bottom: var(--esp-5); }
+.marca-nome { font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; color: var(--cor-identidade); }
+.marca-sub { font-size: var(--fs-pequeno); color: var(--texto-suave); text-transform: uppercase; letter-spacing: .12em; }
+.campo { display: block; margin-bottom: var(--esp-4); }
+.campo span { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); margin-bottom: var(--esp-1); }
+.campo input { width: 100%; font: inherit; padding: var(--esp-3); border: 1px solid var(--borda);
+               border-radius: var(--raio); background: var(--superficie); color: var(--texto); }
+.campo input:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 1px; }
+.sb-botao.largo { width: 100%; justify-content: center; padding: var(--esp-3); }
+.link-secundario { display: block; width: 100%; margin-top: var(--esp-4); text-align: center; font: inherit;
+                   background: none; border: 0; color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
+.aviso { margin-top: var(--esp-4); font-size: var(--fs-pequeno); color: var(--texto-suave); text-align: center; }
+
+/* Recado de erro: vermelho da base comum, com papel de "status" para leitor de tela. */
+.recado { margin: 0 0 var(--esp-4); padding: var(--esp-3); border-radius: var(--raio);
+          font-size: var(--fs-pequeno); background: color-mix(in srgb, var(--cor-falta) 10%, #fff);
+          border: 1px solid color-mix(in srgb, var(--cor-falta) 40%, #fff); color: #8e3526; }
+.recado[hidden] { display: none; }
+
+/* ---------- Aguardando liberação ---------- */
+.espera { max-width: 460px; margin: 0 auto; text-align: center; padding: var(--esp-6) var(--esp-5); }
+.espera-selo { width: 56px; height: 56px; margin: 0 auto var(--esp-4); border-radius: 50%;
+               display: grid; place-items: center; font-size: 1.6rem;
+               background: color-mix(in srgb, var(--cor-atencao) 18%, #fff); color: var(--cor-atencao); }
+.espera h2 { margin: 0 0 var(--esp-3); font-size: var(--fs-titulo-painel); }
+.espera p { margin: 0 0 var(--esp-3); color: var(--texto-suave); }
+
+/* ---------- Quem entrou ---------- */
+.quem { display: flex; align-items: center; gap: var(--esp-3); font-size: var(--fs-pequeno); color: var(--texto-suave); }
+.quem b { color: var(--texto); font-size: var(--fs-base); font-weight: 600; }
+.sair { font: inherit; background: none; border: 0; color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
+
+/* ---------- Seções e relatórios ---------- */
+.secao { margin-bottom: var(--esp-6); }
+.secao-titulo { display: flex; align-items: baseline; gap: var(--esp-3); margin: 0 0 var(--esp-3);
+                font-size: var(--fs-pequeno); font-weight: 700; letter-spacing: .12em;
+                text-transform: uppercase; color: var(--texto-suave); }
+.secao-titulo::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
+.cartoes { display: grid; gap: var(--esp-4); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.cartao { display: flex; flex-direction: column; gap: var(--esp-2); text-align: left; text-decoration: none;
+          background: var(--superficie); border: 1px solid var(--borda);
+          border-left: 4px solid var(--marca-cor, var(--cor-neutro));
+          border-radius: var(--raio); box-shadow: var(--sombra); padding: var(--esp-4); color: inherit; cursor: pointer; }
+.cartao:hover { border-color: var(--marca-cor, var(--cor-destaque)); transform: translateY(-1px); }
+.cartao:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
+.cartao-nome { font-weight: 600; font-size: var(--fs-titulo-secao); }
+.cartao-data { font-size: var(--fs-pequeno); color: var(--texto-suave); }
+.rodape-dados { margin-top: var(--esp-5); padding-top: var(--esp-4); border-top: 1px solid var(--borda);
+                font-size: var(--fs-pequeno); color: var(--texto-suave); text-align: right; }

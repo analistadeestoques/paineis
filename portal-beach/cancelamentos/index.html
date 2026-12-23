@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancelamentos — Portal Beach</title>
+<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<style>
+  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
+  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
+  .matriz th { white-space: normal; min-width: 84px; vertical-align: bottom; text-align: center; }
+  .matriz th:first-child, .matriz td:first-child { text-align: left; min-width: 160px; position: sticky; left: 0; background: var(--superficie); }
+  .matriz td:not(:first-child) { text-align: center; }
+  .matriz .total { font-weight: 700; }
+  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+</style>
+</head>
+<body class="sb-painel painel-cancelamentos">
+<div id="topo"></div>
+<main class="sb-conteudo" id="conteudo"></main>
+
+<!-- Este painel NÃO carrega mais arquivo de dados: os números vêm do banco,
+     e só para quem tem acesso liberado. Ver PLANO_PORTAL.md, Tarefa 4. -->
+<script src="../../_shared/lib/config-portal.js"></script>
+<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/formatacao.js"></script>
+<script src="../../_shared/components/ajuda.js"></script>
+<script src="../../_shared/components/header-painel.js"></script>
+<script src="../../_shared/components/filtro-topo.js"></script>
+<script src="../../_shared/components/cartao-resumo.js"></script>
+<script src="../../_shared/components/tabela-expansivel.js"></script>
+<script src="../../_shared/components/grafico-base.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.Soberano, fmt = S.formato, RET = null, ROWS = null;
+  var COR = 'var(--cor-cancelado)', COR_SEL = 'var(--escala-4)';
+  var MOT = ['Hóspede disse que não consumiu', 'Hóspede cancelou ou desistiu', 'Lançado errado', 'Lançado em duplicidade', 'Troca de produto', 'Demora ou falha no preparo', 'Qualidade do produto', 'Sem estoque ou falta no PDV', 'Alteração de pacote ou diárias', 'Sem motivo informado', 'Outros'];
+  var st = { mes: '', atendente: '', motivo: '' };
+  var main = document.getElementById('conteudo');
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function vazio(t) { return el('p', 'vazio', t); }
+  function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+  function filtrar(o) {
+    o = o || {};
+    return ROWS.filter(function (x) {
+      return (o.semMes || !st.mes || x.periodo === st.mes) && (o.semAtendente || !st.atendente || x.atendente === st.atendente) && (o.semMotivo || !st.motivo || x.motivo === st.motivo);
+    });
+  }
+  /* agrupa por campo: [{ chave, lancamentos, unidades, valor }] ordenado por lançamentos (desc) e nome */
+  function agrupar(l, campo) {
+    var o = {};
+    l.forEach(function (x) { var k = x[campo], g = o[k] || (o[k] = { chave: k, lancamentos: 0, unidades: 0, valor: 0 }); g.lancamentos++; g.unidades += x.qtde; g.valor += x.valor; });
+    return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.lancamentos - a.lancamentos || cmp(a.chave, b.chave); });
+  }
+  /* Estes três só podem ser montados depois que os números chegam do banco. */
+  var MESES = [], ATEND = [];
+
+  function montarTopo() {
+  MESES = (function () { var m = {}; ROWS.forEach(function (x) { m[x.periodo] = x.periodo_label; }); return Object.keys(m).sort().map(function (k) { return { valor: k, rotulo: m[k] }; }); })();
+  ATEND = Array.from(new Set(ROWS.map(function (x) { return x.atendente; }))).sort(cmp);
+
+  document.getElementById('topo').appendChild(S.headerPainel({
+    titulo: 'Cancelamentos — Portal Beach',
+    ajuda: 'Dados fixos: retrato das planilhas COMANDAS_CANCELADAS lido em ' + fmt.data(RET.lidoEm) + ', sem atualização automática.\n' +
+           'Meses com planilha preenchida: ' + MESES.map(function (m) { return m.rotulo; }).join(', ') + '.\n' +
+           'Valor = quantidade × valor unitário, sem descontos.\n' +
+           'Os motivos escritos nas planilhas foram agrupados em 11 motivos padronizados.',
+    mostrarAtualizar: false
+  }));
+  }
+
+  function blocoFiltros() {
+    return S.filtroTopo({
+      filtros: [
+        { id: 'mes', rotulo: 'Mês', valor: st.mes, opcoes: [{ valor: '', rotulo: 'Todos os meses' }].concat(MESES) },
+        { id: 'atendente', rotulo: 'Atendente', valor: st.atendente, opcoes: [{ valor: '', rotulo: 'Todos os atendentes' }].concat(ATEND.map(function (a) { return { valor: a, rotulo: a }; })) },
+        { id: 'motivo', rotulo: 'Motivo', valor: st.motivo, opcoes: [{ valor: '', rotulo: 'Todos os motivos' }].concat(MOT.filter(function (m) { return ROWS.some(function (x) { return x.motivo === m; }); }).map(function (m) { return { valor: m, rotulo: m }; })) }
+      ],
+      onChange: function (v) { st.mes = v.mes; st.atendente = v.atendente; st.motivo = v.motivo; desenhar(); }
+    });
+  }
+
+  function blocoCartoes() {
+    var l = filtrar(), un = 0, val = 0;
+    l.forEach(function (x) { un += x.qtde; val += x.valor; });
+    var top = agrupar(l, 'produto')[0];
+    return S.grupoCartoes([
+      S.cartaoResumo({ rotulo: 'Lançamentos cancelados', valor: l.length, formato: 'numero', cor: COR }),
+      S.cartaoResumo({ rotulo: 'Unidades canceladas', valor: un, formato: 'numero', cor: COR }),
+      S.cartaoResumo({ rotulo: 'Valor cancelado', valor: val, cor: COR, ajuda: 'Quantidade × valor unitário, sem descontos.' }),
+      S.cartaoResumo({ rotulo: 'Prato mais cancelado', valor: top ? top.chave : '—', formato: 'texto', cor: COR,
+        ajuda: top ? fmt.numero(top.lancamentos) + ' lançamentos · ' + fmt.numero(top.unidades) + ' unidades · ' + fmt.moeda(top.valor) + '.' : 'Nenhum lançamento neste recorte.' })
+    ]);
+  }
+
+  function barras(grupos, sel, limite) {
+    var l = limite ? grupos.slice(0, limite) : grupos;
+    if (!l.length) return vazio('Nenhum lançamento neste recorte.');
+    return S.graficoBarras({ formato: 'numero', ordenar: false, itens: l.map(function (g) { return { rotulo: g.chave, valor: g.lancamentos, cor: sel && g.chave === sel ? COR_SEL : COR }; }) });
+  }
+
+  function blocosRankings() {
+    var l1 = el('div', 'duas');
+    l1.appendChild(S.secao({ titulo: 'Cancelamentos por atendente', ajuda: 'Lançamentos cancelados por atendente (os 12 primeiros). Segue os filtros de mês e motivo; o atendente escolhido aparece mais escuro.',
+      conteudo: barras(agrupar(filtrar({ semAtendente: true }), 'atendente'), st.atendente, 12) }));
+    l1.appendChild(S.secao({ titulo: 'Motivos', ajuda: 'Lançamentos cancelados por motivo padronizado. Segue os filtros de mês e atendente; o motivo escolhido aparece mais escuro.',
+      conteudo: barras(agrupar(filtrar({ semMotivo: true }), 'motivo'), st.motivo) }));
+    var l2 = el('div', 'duas');
+    l2.appendChild(S.secao({ titulo: 'Pratos e bebidas mais cancelados', ajuda: 'Lançamentos cancelados por produto (os 10 primeiros). Segue os três filtros.',
+      conteudo: barras(agrupar(filtrar(), 'produto'), null, 10) }));
+    var base = filtrar({ semMes: true });
+    l2.appendChild(S.secao({ titulo: 'Evolução por mês', ajuda: 'Só aparecem os meses com planilha preenchida. Segue os filtros de atendente e motivo.',
+      conteudo: S.graficoColunas({
+        categorias: MESES.map(function (m) { return m.rotulo; }),
+        series: [{ nome: 'Lançamentos', cor: COR, valores: MESES.map(function (m) { return base.filter(function (x) { return x.periodo === m.valor; }).length; }) }],
+        formato: 'numero', altura: 240 }) }));
+    return [l1, l2];
+  }
+
+  function blocoMatriz() {
+    var l = filtrar({ semAtendente: true, semMotivo: true }), por = {};
+    l.forEach(function (x) { var a = por[x.atendente] || (por[x.atendente] = { a: x.atendente, v: MOT.map(function () { return 0; }), t: 0 }); var i = MOT.indexOf(x.motivo); if (i >= 0) a.v[i]++; a.t++; });
+    var linhas = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.t - a.t || cmp(a.a, b.a); });
+    var conteudo;
+    if (!linhas.length) conteudo = vazio('Nenhum lançamento neste mês.');
+    else {
+      var mx = 1; linhas.forEach(function (r) { r.v.forEach(function (n) { if (n > mx) mx = n; }); });
+      var t = el('table', 'sb-tabela matriz'), th = el('thead'), tr = el('tr');
+      ['Atendente'].concat(MOT).concat(['Total']).forEach(function (h) { tr.appendChild(el('th', null, h)); });
+      th.appendChild(tr); t.appendChild(th);
+      var tb = el('tbody');
+      linhas.forEach(function (r) {
+        var row = el('tr'); row.appendChild(el('td', null, r.a));
+        r.v.forEach(function (n) {
+          var c = el('td', null, n ? fmt.numero(n) : '·');
+          if (n) c.style.background = 'color-mix(in srgb, var(--cor-cancelado) ' + Math.round(12 + 48 * n / mx) + '%, transparent)';
+          else c.style.color = 'var(--texto-suave)';
+          row.appendChild(c);
+        });
+        row.appendChild(el('td', 'total', fmt.numero(r.t)));
+        tb.appendChild(row);
+      });
+      t.appendChild(tb); conteudo = t;
+    }
+    return S.secaoExpansivel({ titulo: 'Atendente × motivo', ajuda: 'Quantos lançamentos cada atendente teve em cada motivo. Quanto mais escura a célula, mais lançamentos. Segue só o filtro de mês.', conteudo: conteudo });
+  }
+
+  function desenhar() {
+    main.innerHTML = '';
+    main.appendChild(blocoFiltros());
+    main.appendChild(blocoCartoes());
+    blocosRankings().forEach(function (b) { main.appendChild(b); });
+    main.appendChild(blocoMatriz());
+  }
+  /* Os números chegam do banco, depois de o banco conferir quem está
+     pedindo. Sem acesso, a página diz isso em vez de ficar em branco. */
+  (async function comecar() {
+    main.appendChild(el('p', 'vazio', 'Carregando…'));
+    try {
+      var d = await S.Portal.abrirRelatorio('portal-beach/cancelamentos');
+      if (!d) return;                       /* foi mandada para o portal */
+      RET = d.conteudo;
+      ROWS = RET.rows || [];
+      montarTopo();
+      desenhar();
+    } catch (e) {
+      main.textContent = '';
+      var p = el('p', 'vazio', e.message);
+      main.appendChild(p);
+      if (!e.semAcesso) main.appendChild(el('p', 'vazio', 'Tente atualizar a página daqui a pouco.'));
+    }
+  }());
+})();
+</script>
+</body>
+</html>

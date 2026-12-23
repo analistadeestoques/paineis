@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quem vê o quê — Rede Soberano</title>
+<!-- Tela do administrador. Quem não for administrador não passa daqui: a
+     página manda de volta, e o banco recusa qualquer gravação. -->
+<link rel="stylesheet" href="../_shared/design-tokens/tokens.css">
+<link rel="stylesheet" href="../_shared/components/componentes.css">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="sb-portal sb-painel">
+
+<header class="sb-header">
+  <div class="sb-header-titulo"><h1>Quem vê o quê</h1></div>
+  <div class="sb-header-acoes">
+    <a class="sb-botao fraco" href="./">Ver os relatórios</a>
+    <div class="quem"><b id="nome-admin"></b><button type="button" class="sair" id="b-sair">sair</button></div>
+  </div>
+</header>
+
+<div class="sb-conteudo">
+  <div>
+    <p class="recado" id="erro" role="status" hidden></p>
+    <p class="aviso-ok" id="ok" role="status" hidden></p>
+
+    <div class="faixa-aguardando" id="faixa" hidden>
+      <b id="faixa-texto"></b>
+      <span>Clique no nome para escolher o que a pessoa vê.</span>
+    </div>
+
+    <div class="admin-grade">
+      <div class="bloco">
+        <h2>Pessoas</h2>
+        <table class="pessoas">
+          <thead><tr><th>Nome</th><th>Cadastrou</th><th>Situação</th></tr></thead>
+          <tbody id="lista-pessoas"></tbody>
+        </table>
+        <p class="vazio" id="sem-pessoas" hidden>Ninguém se cadastrou no portal ainda.</p>
+      </div>
+
+      <div class="bloco" id="painel-pessoa" hidden>
+        <h2 id="titulo-pessoa"></h2>
+        <div class="corpo">
+          <div id="grupos"></div>
+          <div class="acoes-pessoa">
+            <button type="button" class="sb-botao" id="b-salvar">Salvar</button>
+            <button type="button" class="sb-botao fraco" id="b-senha">Mandar e-mail de nova senha</button>
+            <button type="button" class="sb-botao fraco" id="b-situacao">Bloquear</button>
+            <button type="button" class="sb-botao perigo" id="b-excluir">Excluir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../_shared/lib/config-portal.js"></script>
+<script src="../_shared/lib/portal-banco.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
