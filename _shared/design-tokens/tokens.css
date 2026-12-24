@@ -25,10 +25,19 @@
   --serie-4: #6B8F71;
   --serie-5: #9C7FA6;
 
+  /* ---- A moldura azul-marinho (24/12/2026) ----
+     Veio do Consumo por Setor, que era o único painel fora do padrão: ele
+     carregava o visual do artefato do claude.ai. Em vez de trazê-lo para o
+     padrão antigo, o padrão passou a ser o dele. A faixa é SEMPRE marinho,
+     em todos os painéis; quem distingue um painel do outro continua sendo a
+     --cor-identidade, na tarja dos cartões e das seções. */
+  --marinho:       #0B2B45;   /* faixa do topo, com o filtro dentro */
+  --marinho-fraco: #A9C3D8;   /* texto secundário sobre a faixa */
+
   /* Neutros (fundo, texto, bordas) */
-  --fundo:        #F4F6F8;
+  --fundo:        #EAF0F5;   /* papel azulado, da família da faixa */
   --superficie:   #FFFFFF;
-  --borda:        #E1E5EA;
+  --borda:        #DCE4EC;
   --texto:        #1E2329;
   --texto-suave:  #5B6470;
   --grade:        #EEF0F3;
@@ -48,8 +57,9 @@
   --esp-4: 16px;
   --esp-5: 24px;
   --esp-6: 32px;
-  --raio:  8px;
-  --sombra: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --raio:  8px;              /* botões, selects, selos */
+  --raio-cartao: 12px;       /* cartões e seções, que são superfícies maiores */
+  --sombra: 0 1px 3px rgba(11, 43, 69, .08);
 }
 
 /* ---- Identidade de cada painel ---- */

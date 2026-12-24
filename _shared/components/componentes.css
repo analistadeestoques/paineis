@@ -4,6 +4,12 @@
    ========================================================================== */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* A faixa do filtro atravessa a tela com margem negativa (50vw). Como o 50vw
+   conta a barra de rolagem vertical, a faixa fica alguns pixels mais larga que
+   a area visivel e nasce uma rolagem lateral boba. Travar so no body nao
+   resolve: quem rola a pagina e o html. */
+html:has(> body.sb-painel), body.sb-painel { overflow-x: hidden; }
+
 body.sb-painel {
   margin: 0;
   background: var(--fundo);
@@ -16,12 +22,32 @@ body.sb-painel {
 .sb-conteudo > * { min-width: 0; } /* tabela larga rola dentro do bloco, sem esticar a página */
 
 /* ---------- Header do painel ---------- */
+/* A faixa do topo e sempre azul-marinho, em todos os paineis (24/12/2026).
+   Quem distingue um painel do outro e a --cor-identidade, na tarja dos
+   cartoes e das secoes, nao a cor do topo. */
 .sb-header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4);
-  padding: var(--esp-4) var(--esp-5);
-  background: var(--superficie); border-bottom: 1px solid var(--borda);
+  padding: var(--esp-4) var(--esp-5) var(--esp-3);
+  background: var(--marinho); color: #fff;
   position: sticky; top: 0; z-index: 10;
 }
+.sb-header h1 { color: #fff; }
+.sb-header .sb-header-quando { color: var(--marinho-fraco); }
+/* Sobre o marinho, o botao e o "?" viram contorno claro: fundo solido ali
+   brigaria com a faixa e puxaria o olho para o lugar errado. */
+.sb-header .sb-botao {
+  background: transparent; color: #fff; border-color: rgba(255, 255, 255, .45);
+  border-radius: 999px; padding: var(--esp-1) var(--esp-4); font-weight: 500;
+}
+.sb-header .sb-botao:hover { background: rgba(255, 255, 255, .12); filter: none; }
+.sb-header .sb-botao:disabled { opacity: .55; }
+.sb-header .sb-ajuda { background: transparent; color: var(--marinho-fraco); border-color: rgba(255, 255, 255, .45); }
+.sb-header .sb-ajuda:hover { color: #fff; border-color: #fff; }
+.sb-header .sb-voltar { color: var(--marinho-fraco); border-color: rgba(255, 255, 255, .45); }
+.sb-header .sb-voltar:hover { color: #fff; border-color: #fff; }
+.sb-header .sb-header-erro { color: #FFC9BE; }
+.sb-header .sb-botao:focus-visible, .sb-header .sb-ajuda:focus-visible,
+.sb-header .sb-voltar:focus-visible { outline: 3px solid var(--marinho-fraco); outline-offset: 2px; }
 .sb-header-titulo { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 /* Voltar para a lista do portal (24/12/2026). Discreto de propósito: é saída,
    não ação do painel, e não pode disputar com o título nem com o Atualizar.
@@ -70,6 +96,25 @@ body.sb-painel {
 
 /* ---------- Filtro de topo ---------- */
 .sb-filtro { display: flex; flex-wrap: wrap; gap: var(--esp-4); align-items: flex-end; }
+
+/* O filtro e a continuacao da faixa, como no Consumo por Setor: ele atravessa
+   a tela inteira (margin negativa) mesmo morando dentro do .sb-conteudo, que
+   tem largura maxima. So quando ele e o PRIMEIRO bloco do painel; filtro no
+   meio da pagina continua como sempre foi.
+   O :has() tira o respiro de cima do conteudo, senao sobraria uma tira clara
+   entre a faixa e o filtro. */
+.sb-conteudo:has(> .sb-filtro:first-child) { padding-top: 0; }
+.sb-conteudo > .sb-filtro:first-child {
+  background: var(--marinho);
+  margin-inline: calc(50% - 50vw);
+  padding: 0 max(var(--esp-5), calc(50vw - 640px + var(--esp-5))) var(--esp-4);
+}
+.sb-conteudo > .sb-filtro:first-child label { color: var(--marinho-fraco); }
+.sb-conteudo > .sb-filtro:first-child select {
+  background: rgba(255, 255, 255, .10); color: #fff; border-color: rgba(255, 255, 255, .25);
+}
+/* A lista aberta do select e desenhada pelo sistema, em fundo claro. */
+.sb-conteudo > .sb-filtro:first-child select option { color: var(--texto); background: var(--superficie); }
 .sb-filtro label { display: grid; gap: var(--esp-1); font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; }
 .sb-filtro select {
   font: inherit; font-size: var(--fs-base); color: var(--texto);
@@ -80,12 +125,12 @@ body.sb-painel {
 /* ---------- Cartões de resumo ---------- */
 .sb-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--esp-4); }
 .sb-cartao {
-  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+  background: var(--superficie); border: 0; border-radius: var(--raio-cartao);
   box-shadow: var(--sombra); padding: var(--esp-4);
-  border-top: 4px solid var(--cartao-cor, var(--cor-destaque));
+  border-top: 3px solid var(--cartao-cor, var(--cor-identidade));
   display: grid; gap: var(--esp-1);
 }
-.sb-cartao-rotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--texto-suave); font-size: var(--fs-pequeno); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.sb-cartao-rotulo { display: flex; align-items: center; gap: var(--esp-2); color: var(--texto-suave); font-size: var(--fs-pequeno); font-weight: 500; }
 .sb-cartao-valor { font-size: var(--fs-valor-cartao); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cartao-cor, var(--texto)); }
 .sb-cartao-partes { border-top-color: var(--borda); }
 .sb-partes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3); margin-top: var(--esp-1); }
@@ -95,8 +140,8 @@ body.sb-painel {
 
 /* ---------- Seção / bloco ---------- */
 .sb-secao {
-  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
-  box-shadow: var(--sombra);
+  background: var(--superficie); border: 0; border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra); border-top: 3px solid var(--cor-identidade);
 }
 .sb-secao-cabeca { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-4); }
 .sb-secao h2 { font-size: var(--fs-titulo-secao); font-weight: 600; margin: 0; }
@@ -120,7 +165,7 @@ body.sb-painel {
 /* ---------- Tabela ---------- */
 .sb-tabela { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sb-tabela th, .sb-tabela td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--grade); text-align: left; white-space: nowrap; }
-.sb-tabela th { font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; background: var(--superficie); }
+.sb-tabela th { font-size: var(--fs-pequeno); color: var(--texto-suave); font-weight: 600; position: sticky; top: 0; background: var(--superficie); }
 .sb-tabela .sb-dir { text-align: right; }
 .sb-tabela .sb-centro { text-align: center; }
 .sb-tabela tr.sb-grupo td { background: var(--fundo); font-weight: 700; }
@@ -148,4 +193,19 @@ body.sb-painel {
 @media (max-width: 640px) {
   .sb-header { flex-wrap: wrap; padding: var(--esp-3) var(--esp-4); }
   .sb-conteudo { padding: var(--esp-4); }
+}
+
+/* O cartão de destaque: fundo azul-marinho e número maior, para o número que
+   resume o painel. NÃO está ligado em painel nenhum ainda (24/12/2026): o
+   estilo existe, e cada painel passa a usá-lo quando a gente olhar aquele
+   painel renderizado e decidir qual é o cartão que merece o destaque.
+   Para ligar: acrescentar a classe sb-destaque no cartão. */
+.sb-cartao.sb-destaque {
+  background: var(--marinho); border-top-color: var(--marinho);
+}
+.sb-cartao.sb-destaque .sb-cartao-rotulo { color: var(--marinho-fraco); }
+/* O número não pode quebrar em duas linhas: "R$ 18.432,90" partido no meio
+   acaba com a leitura de relance, que é a razão de ser do cartão. */
+.sb-cartao.sb-destaque .sb-cartao-valor {
+  color: #fff; white-space: nowrap; font-size: clamp(1.5rem, 1rem + 2.2vw, 2.1rem);
 }
