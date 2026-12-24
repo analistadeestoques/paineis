@@ -118,7 +118,7 @@
     l.forEach(function (x) { b += x.bruto; q += x.liq; perdaRs += x.perdaRs; });
     var rend = b > 0 ? q / b : null;
     return S.grupoCartoes([
-      S.cartaoResumo({ rotulo: 'Rendimento médio', valor: rend, formato: 'percentual', cor: rend === null ? 'var(--cor-neutro)' : corRend(rend),
+      S.cartaoResumo({ rotulo: 'Rendimento médio', destaque: true, valor: rend, formato: 'percentual', cor: rend === null ? 'var(--cor-neutro)' : corRend(rend),
         ajuda: 'Peso líquido ÷ peso bruto de todos os lotes do filtro: ' + fmt.numero(q, 1) + ' kg ÷ ' + fmt.numero(b, 1) + ' kg.' }),
       S.cartaoResumo({ rotulo: 'Perda total', valor: b - q, formato: function (v) { return fmt.numero(v, 1) + ' kg'; }, cor: 'var(--cor-falta)' }),
       S.cartaoResumo({ rotulo: 'Perda em R$', valor: perdaRs, cor: 'var(--cor-falta)', ajuda: 'Peso perdido × valor da última compra de cada lote.' }),

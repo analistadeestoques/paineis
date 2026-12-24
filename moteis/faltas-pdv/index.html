@@ -100,7 +100,7 @@
   function blocoCartoes() {
     var a = M.soma(linhasDoPeriodo());
     return S.grupoCartoes([
-      S.cartaoResumo({ rotulo: 'Faltas', valor: a.f, cor: 'var(--cor-falta)' }),
+      S.cartaoResumo({ rotulo: 'Faltas', destaque: true, valor: a.f, cor: 'var(--cor-falta)' }),
       S.cartaoResumo({ rotulo: 'Sobras', valor: a.s, cor: 'var(--cor-sobra)' }),
       S.cartaoResumo({ rotulo: 'Saldo', valor: a.s - a.f, corPorSinal: true, ajuda: 'Saldo = sobras − faltas, nas conferências do período.' })
     ]);

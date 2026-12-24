@@ -57,7 +57,7 @@
   function blocoCartoes() {
     var a = F.somar(doMes(base(), st.mes));
     return S.grupoCartoes([
-      S.cartaoResumo({ rotulo: 'Faltas', valor: a.fv, cor: 'var(--cor-falta)' }),
+      S.cartaoResumo({ rotulo: 'Faltas', valor: a.fv, cor: 'var(--cor-falta)', destaque: true }),
       S.cartaoResumo({ rotulo: 'Sobras', valor: a.sv, cor: 'var(--cor-sobra)' }),
       S.cartaoResumo({ rotulo: 'Saldo', valor: a.dv, corPorSinal: true, ajuda: 'Saldo = sobras − faltas.' })
     ]);

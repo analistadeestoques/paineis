@@ -10,6 +10,7 @@
        Soberano.cartaoResumo({ rotulo: 'Saldo',  valor: -434.5, formato: 'moeda', corPorSinal: true, ajuda: 'Sobras − Faltas' })
      ]);
    formato: 'moeda' | 'numero' | 'percentual' | função (v) => texto
+   destaque: true no cartão principal do painel (um só por tela)
    ========================================================================== */
 (function (S) {
   'use strict';
@@ -27,6 +28,10 @@
     var c = cfg || {};
     var card = document.createElement('div');
     card.className = 'sb-cartao';
+    /* destaque: true -> fundo azul-marinho e numero maior. E para UM cartao
+       por painel: o numero que resume o painel inteiro. Dois destaques na
+       mesma tela nao destacam nada. Ver padrao-visual-ux.md. */
+    if (c.destaque) card.classList.add('sb-destaque');
 
     var cor = c.cor;
     if (c.corPorSinal && typeof c.valor === 'number') {

@@ -209,3 +209,9 @@ body.sb-painel {
 .sb-cartao.sb-destaque .sb-cartao-valor {
   color: #fff; white-space: nowrap; font-size: clamp(1.5rem, 1rem + 2.2vw, 2.1rem);
 }
+/* Se um dia um cartão de destaque tiver "partes" (valores discriminados), o
+   texto delas e o fio da esquerda precisam clarear: no marinho, o cinza do
+   padrão fica ilegível. Nenhum painel usa isso hoje; está aqui para o dia
+   em que usar não sair quebrado. */
+.sb-cartao.sb-destaque .sb-parte-rotulo { color: var(--marinho-fraco); }
+.sb-cartao.sb-destaque .sb-parte-valor { color: #fff; }

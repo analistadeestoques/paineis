@@ -90,7 +90,7 @@
     return S.grupoCartoes([
       S.cartaoResumo({ rotulo: 'Lançamentos cancelados', valor: l.length, formato: 'numero', cor: COR }),
       S.cartaoResumo({ rotulo: 'Unidades canceladas', valor: un, formato: 'numero', cor: COR }),
-      S.cartaoResumo({ rotulo: 'Valor cancelado', valor: val, cor: COR, ajuda: 'Quantidade × valor unitário, sem descontos.' }),
+      S.cartaoResumo({ rotulo: 'Valor cancelado', destaque: true, valor: val, cor: COR, ajuda: 'Quantidade × valor unitário, sem descontos.' }),
       S.cartaoResumo({ rotulo: 'Prato mais cancelado', valor: top ? top.chave : '—', formato: 'texto', cor: COR,
         ajuda: top ? fmt.numero(top.lancamentos) + ' lançamentos · ' + fmt.numero(top.unidades) + ' unidades · ' + fmt.moeda(top.valor) + '.' : 'Nenhum lançamento neste recorte.' })
     ]);
