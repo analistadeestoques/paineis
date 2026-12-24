@@ -40,13 +40,18 @@
   }
 
   /* Duas letras para o selo colorido do cartão: as iniciais das duas
-     primeiras palavras que contam. "Vendas do Bar da Piscina" vira VB. */
+     primeiras palavras que contam. "Vendas do Bar da Piscina" vira VB.
+     A PRIMEIRA palavra nunca é pulada, mesmo sendo miúda (consertado em
+     24/12/2026): antes "À la carte" virava "LC", porque o "À" caía na lista
+     das miúdas e sumia. Agora vira "AL".
+     Mesma regra em relatorios.js, na tela do administrador. */
   var MIUDAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'à', 'o', 'no', 'na', 'em', 'por'];
   function iniciais(nome) {
-    var partes = nome.replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(function (p) {
-      return p && MIUDAS.indexOf(p.toLowerCase()) < 0;
-    });
-    if (!partes.length) return '•';
+    var todas = String(nome || '').replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(Boolean);
+    if (!todas.length) return '•';
+    var partes = [todas[0]].concat(todas.slice(1).filter(function (p) {
+      return MIUDAS.indexOf(p.toLowerCase()) < 0;
+    }));
     return (partes[0].charAt(0) + (partes[1] ? partes[1].charAt(0) : '')).toUpperCase();
   }
 

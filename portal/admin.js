@@ -161,7 +161,13 @@
       if (e.semPasse) { location.href = './'; return; }
       recado(e.message);
     }
-    finally { botao.disabled = false; botao.textContent = antes; }
+    /* Só devolve o texto antigo se ninguém o trocou no caminho: depois de
+       bloquear, a tarefa já escreveu "Liberar" no botão, e devolver o
+       "Bloquear" faria o botão mentir. Consertado em 24/12/2026. */
+    finally {
+      botao.disabled = false;
+      if (botao.textContent === textoOcupado) botao.textContent = antes;
+    }
   }
 
   $('b-salvar').addEventListener('click', function () {
