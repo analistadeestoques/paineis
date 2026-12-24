@@ -8,7 +8,8 @@
        titulo: 'Faltas PDVs — Portal Beach',
        ajuda: 'Texto explicando a metodologia (opcional)',
        onAtualizar: async () => { dados = await carregar(); desenhar(); },
-       mostrarAtualizar: true   // false só onde estiver documentado (ex.: Cancelamentos)
+       mostrarAtualizar: true,  // false só onde estiver documentado (ex.: Cancelamentos)
+       mostrarVoltar: true      // false só se um painel não for do portal
      });
      document.body.prepend(header);
    ========================================================================== */
@@ -22,6 +23,24 @@
 
     var esq = document.createElement('div');
     esq.className = 'sb-header-titulo';
+
+    /* Voltar para a lista do portal (24/12/2026). Antes disto, quem abria um
+       relatorio pelo portal ficava sem saida: so a seta do navegador trazia
+       de volta, e no celular muita gente nao usa.
+       So aparece para quem ENTROU PELO PORTAL. Quem abriu o painel pelo
+       endereco direto, sem passe, nao teria para onde voltar — e o link
+       levaria a uma tela de login que a pessoa nao pediu.
+       O endereco e fixo porque todo painel mora dois niveis abaixo de
+       dashboards/ (casa/painel/); o portal e dashboards/portal/. */
+    if (c.mostrarVoltar !== false && S.Portal && S.Portal.passe && S.Portal.passe()) {
+      var voltar = document.createElement('a');
+      voltar.className = 'sb-voltar';
+      voltar.href = '../../portal/';
+      voltar.textContent = '← Relatórios';
+      voltar.title = 'Voltar para a lista dos seus relatórios';
+      esq.appendChild(voltar);
+    }
+
     var h1 = document.createElement('h1');
     h1.textContent = c.titulo || '';
     esq.appendChild(h1);

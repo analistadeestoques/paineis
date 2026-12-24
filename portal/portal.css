@@ -132,3 +132,39 @@
   .corpo-topo h1 { font-size: 1.6rem; }
   .cartoes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   Favoritos e "você estava em" (24/12/2026).
+   As duas coisas moram no NAVEGADOR de quem olha, nunca no banco: são
+   preferência de uma pessoa, não dado da rede. Mesmo caminho do "Conferido"
+   do Consumo por Setor.
+   ========================================================================== */
+
+/* A faixa de retomar, acima da grade. */
+.retomar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3);
+           margin-top: var(--esp-5); }
+.retomar-rotulo { font-size: var(--fs-pequeno); color: var(--texto-suave); }
+.retomar .cartao { max-width: 360px; margin-top: 0; }
+.retomar[hidden] { display: none; }
+
+/* O título de cada faixa. Só aparece quando há favoritos. */
+.faixa-titulo { font-family: var(--fonte-titulo); font-weight: 400; font-size: 1.05rem;
+                color: var(--texto-suave); margin: var(--esp-5) 0 0; }
+.faixa-titulo[hidden] { display: none; }
+
+/* A estrela mora dentro do cartão, mas é um botão à parte do link: clicar
+   nela favorita, clicar no resto abre o relatório. O portal.js segura o
+   clique para os dois não brigarem. */
+.cartao { position: relative; }
+.cartao-estrela { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px;
+                  display: grid; place-items: center; cursor: pointer; font-size: 1rem;
+                  background: none; border: 0; border-radius: 50%; line-height: 1;
+                  color: var(--borda); }
+.cartao-estrela:hover { background: var(--grade); color: var(--texto-suave); }
+.cartao-estrela[aria-pressed="true"] { color: #E0A32E; }
+.cartao-estrela:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 1px; }
+/* O nome não pode passar por baixo da estrela. */
+.cartao-nome { padding-right: 26px; }
+
+/* Um fio na lateral do que foi aberto por último, para achar de relance. */
+.cartao.ultimo { border-left: 3px solid var(--cor-identidade); }

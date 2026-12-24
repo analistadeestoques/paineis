@@ -201,6 +201,19 @@
         <a class="botao-adm" id="b-admin" href="admin.html" hidden>Quem vê o quê</a>
       </div>
       <p class="recado" id="erro-lista" role="status" hidden></p>
+
+      <!-- O último relatório que esta pessoa abriu, neste navegador. Some na
+           primeira visita e quando ele já está nos favoritos. -->
+      <div class="retomar" id="retomar" hidden>
+        <span class="retomar-rotulo">Você estava em</span>
+        <div id="retomar-cartao"></div>
+      </div>
+
+      <!-- Os favoritos sobem para cima. Sem nenhum favorito, estes dois
+           títulos somem e a lista fica como sempre foi, sem subdivisão. -->
+      <h2 class="faixa-titulo" id="titulo-favoritos" hidden>Seus favoritos</h2>
+      <div class="cartoes" id="grade-favoritos"></div>
+      <h2 class="faixa-titulo" id="titulo-resto" hidden>Os outros</h2>
       <div class="cartoes" id="grade"></div>
     </main>
   </div>

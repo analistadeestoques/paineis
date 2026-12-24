@@ -55,11 +55,36 @@
     return (partes[0].charAt(0) + (partes[1] ? partes[1].charAt(0) : '')).toUpperCase();
   }
 
-  function cartao(r, mostrarCasa) {
+  /* --------------------------- favoritos e o último aberto (24/12/2026) ---
+     Ficam no navegador de quem olha, nunca no banco: são preferência de uma
+     pessoa, não dado da rede. Se o navegador recusar o localStorage (janela
+     anônima, aparelho restrito), tudo continua funcionando — a pessoa só
+     não guarda favorito, e a lista fica como era antes. */
+  var KFAV = 'portal-soberano-favoritos', KULT = 'portal-soberano-ultimo';
+  /* Posto pela desenharLista; a estrela chama para a tela se refazer. */
+  var redesenhar = null;
+
+  function guardado(chave, padrao) {
+    try { var v = localStorage.getItem(chave); return v === null ? padrao : JSON.parse(v); }
+    catch (e) { return padrao; }
+  }
+  function guardar(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem drama */ }
+  }
+  function favoritos() {
+    var f = guardado(KFAV, []);
+    return Array.isArray(f) ? f : [];
+  }
+  function ehFavorito(chave) { return favoritos().indexOf(chave) >= 0; }
+
+  function cartao(r, mostrarCasa, comEstrela, ultimo) {
     var a = document.createElement('a');
-    a.className = 'cartao';
+    a.className = 'cartao' + (r.chave === ultimo ? ' ultimo' : '');
     a.href = '../' + r.chave + '/';
     a.style.setProperty('--marca-cor', r.cor);
+    /* Abrir um relatório é o que grava o "você estava em". Gravado antes de
+       a página sair, para o valor não se perder na troca. */
+    a.addEventListener('click', function () { guardar(KULT, r.chave); });
 
     var selo = document.createElement('span');
     selo.className = 'cartao-selo';
@@ -82,6 +107,31 @@
 
     a.appendChild(selo);
     a.appendChild(texto);
+
+    /* A estrela não vai no cartão de "você estava em": lá ele aparece
+       sozinho, fora da grade, e favoritar dali o faria pular de lugar
+       debaixo do dedo de quem clicou. */
+    if (comEstrela) {
+      var fav = ehFavorito(r.chave);
+      var e = document.createElement('button');
+      e.type = 'button';
+      e.className = 'cartao-estrela';
+      e.setAttribute('aria-pressed', String(fav));
+      e.setAttribute('aria-label', (fav ? 'Tirar ' : 'Pôr ') + r.nome + ' nos favoritos');
+      e.title = fav ? 'Tirar dos favoritos' : 'Pôr nos favoritos';
+      e.textContent = fav ? '★' : '☆';
+      e.addEventListener('click', function (ev) {
+        /* O cartão inteiro é um link: sem segurar o clique aqui, favoritar
+           abriria o relatório junto. */
+        ev.preventDefault();
+        ev.stopPropagation();
+        var lista = favoritos(), i = lista.indexOf(r.chave);
+        if (i >= 0) lista.splice(i, 1); else lista.push(r.chave);
+        guardar(KFAV, lista);
+        if (redesenhar) redesenhar();
+      });
+      a.appendChild(e);
+    }
     return a;
   }
 
@@ -93,15 +143,44 @@
     var primeiro = (nomePessoa || '').trim().split(/\s+/)[0] || '';
     $('titulo-lista').textContent = primeiro ? saudacao() + ', ' + primeiro : 'Relatórios';
 
-    var grade = $('grade');
+    var grade = $('grade'), gradeFav = $('grade-favoritos');
+    var casaAgora = null;
+
     function desenhar(casa) {
-      grade.textContent = '';
-      var n = 0;
-      relatorios.forEach(function (r) {
-        if (casa && r.secao !== casa) return;
-        grade.appendChild(cartao(r, !casa && !umaSo));
-        n += 1;
+      casaAgora = casa;
+      var mostrarCasa = !casa && !umaSo;
+      var visiveis = relatorios.filter(function (r) { return !casa || r.secao === casa; });
+      var n = visiveis.length;
+
+      var favs = visiveis.filter(function (r) { return ehFavorito(r.chave); });
+
+      /* "Você estava em": só se houver um último, ele estiver na lista
+         filtrada e não for favorito — senão apareceria duas vezes na tela. */
+      var ult = guardado(KULT, null);
+      var oUltimo = visiveis.filter(function (r) {
+        return r.chave === ult && !ehFavorito(r.chave);
+      })[0];
+
+      /* O que subiu para cima sai da grade de baixo: nenhum relatório
+         aparece duas vezes na mesma tela. */
+      var resto = visiveis.filter(function (r) {
+        return !ehFavorito(r.chave) && (!oUltimo || r.chave !== oUltimo.chave);
       });
+
+      $('retomar').hidden = !oUltimo;
+      $('retomar-cartao').textContent = '';
+      if (oUltimo) $('retomar-cartao').appendChild(cartao(oUltimo, mostrarCasa, false, ult));
+
+      /* Sem nenhum favorito, os dois títulos somem e a tela fica exatamente
+         como era antes de 24/12/2026. */
+      $('titulo-favoritos').hidden = !favs.length;
+      $('titulo-resto').hidden = !favs.length;
+
+      gradeFav.textContent = '';
+      favs.forEach(function (r) { gradeFav.appendChild(cartao(r, mostrarCasa, true, ult)); });
+      grade.textContent = '';
+      resto.forEach(function (r) { grade.appendChild(cartao(r, mostrarCasa, true, ult)); });
+
       /* A frase de baixo acompanha o filtro: ela diz o que está na tela. */
       var quantos = n === 1 ? 'Um relatório liberado' : n + ' relatórios liberados';
       var onde = casa || (umaSo ? casas[0] : '');
@@ -131,6 +210,9 @@
       });
     }
 
+    /* A estrela chama isto para a tela se refazer, mantendo o filtro de casa
+       que estiver escolhido. */
+    redesenhar = function () { desenhar(casaAgora); };
     desenhar(null);
   }
 
