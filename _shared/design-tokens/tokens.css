@@ -182,24 +182,26 @@
 }
 
 /* ==========================================================================
-   Portal de relatórios — a porta, não um painel. Visual "Recepção",
-   aprovado em 23/12/2026. Verde da casa, papel claro e título em serifa.
-   Os painéis continuam com as suas identidades; estas cores valem só aqui.
+   Portal de relatórios — a porta, não um painel. Visual "Recepção", aprovado
+   em 23/12/2026; em 25/12/2026 passou do verde para o azul-marinho e perdeu o
+   nome da rede (identidade neutra, a pedido do usuário). Papel claro e título
+   em serifa. Os painéis continuam com as suas identidades; estas cores valem
+   só aqui.
    ========================================================================== */
 .sb-portal {
-  --cor-identidade: #113A30;   /* verde profundo da lateral */
-  --cor-destaque:   #115C49;   /* botões, links e foco sobre o claro */
-  --verde-fundo:    #0C2C25;   /* item escolhido na lateral */
-  --verde-borda:    #1D4A3E;
-  --verde-claro:    #6FC2A4;   /* só sobre o verde escuro */
-  --verde-texto:    #BFD3CB;   /* texto da lateral */
-  --verde-suave:    #7FA396;   /* texto secundário da lateral */
+  --cor-identidade: #15294A;   /* azul-marinho da entrada e da lateral */
+  --cor-destaque:   #1F4378;   /* botões, links e foco sobre o claro */
+  --lado-fundo:     #0E1D37;   /* item escolhido na lateral */
+  --lado-borda:     #2B4269;
+  --lado-claro:     #E2B768;   /* dourado: só sobre o azul escuro */
+  --lado-texto:     #C9D3E4;   /* texto da lateral */
+  --lado-suave:     #93A4C1;   /* texto secundário da lateral */
 
-  --fundo:       #F4F6F4;
+  --fundo:       #F3F5F9;
   --superficie:  #FFFFFF;
-  --borda:       #E0E6E2;
-  --texto:       #1A2420;
-  --texto-suave: #5C6B64;
+  --borda:       #DDE4ED;
+  --texto:       #16202F;
+  --texto-suave: #5B6678;
 
   --fonte-titulo: Fraunces, Georgia, "Times New Roman", serif;
 }

@@ -188,7 +188,7 @@
          "Portal Beach" e "Motéis" sem o/a/os/as errado. */
       $('sub-lista').textContent = onde
         ? onde + ' — ' + quantos + ' para você.'
-        : quantos + ' para você, em ' + casas.length + ' casas da rede.';
+        : quantos + ' para você, em ' + casas.length + ' propriedades.';
     }
 
     /* A lateral vira filtro. Com uma casa só não há o que filtrar. */

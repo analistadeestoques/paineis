@@ -122,7 +122,7 @@
       });
     } catch (err) {
       if (err.codigo === 'email_not_confirmed') {
-        throw Object.assign(new Error('Você ainda não confirmou o seu e-mail. Procure a mensagem da Rede Soberano na sua caixa de entrada (veja também o lixo eletrônico).'), { naoConfirmado: true });
+        throw Object.assign(new Error('Você ainda não confirmou o seu e-mail. Procure a mensagem de confirmação na sua caixa de entrada (veja também o lixo eletrônico).'), { naoConfirmado: true });
       }
       if (err.status === 400) throw new Error('E-mail ou senha não conferem.');
       throw err;

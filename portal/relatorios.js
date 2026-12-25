@@ -173,7 +173,7 @@
     $('quadro-titulo').textContent = r.nome || 'Relatório novo';
     $('f-nome').value = r.nome || '';
     $('f-secao').value = r.secao || '';
-    $('f-cor').value = r.cor || '#113A30';
+    $('f-cor').value = r.cor || '#15294A';
     $('f-chave').value = r.chave || '';
     $('b-esconder').textContent = r.situacao === 'ativo' ? 'Esconder do portal' : 'Mostrar no portal';
     $('b-esconder').hidden = !r.id;
@@ -227,7 +227,7 @@
     var chave = $('f-chave').value.trim().toLowerCase();
 
     if (!nome) { recado('Escreva o nome que aparece no cartão.'); return; }
-    if (!secao) { recado('Escreva a casa da rede: Portal Beach, Shangrilá, Motéis…'); return; }
+    if (!secao) { recado('Escreva a propriedade: Portal Beach, Shangrilá, Motéis…'); return; }
     if (!r.id) {
       if (!CHAVE_OK.test(chave)) {
         recado('O endereço da pasta não parece certo. Escreva como "shangrila/ruptura": ' +
@@ -301,7 +301,7 @@
 
   /* --------------------------------------------------------- acrescentar */
   $('b-novo').addEventListener('click', function () {
-    abrir({ id: null, chave: '', nome: '', secao: '', cor: '#113A30', situacao: 'inativo' });
+    abrir({ id: null, chave: '', nome: '', secao: '', cor: '#15294A', situacao: 'inativo' });
     $('f-nome').focus();
   });
 

@@ -11,7 +11,7 @@
 
 /* ---------- Porta de entrada ---------- */
 /* A porta é a mesma tela para entrar, criar acesso, nova senha e confirmar.
-   Fundo verde para a pessoa saber, antes de ler, que ainda está do lado de
+   Fundo azul para a pessoa saber, antes de ler, que ainda está do lado de
    fora; depois de entrar o fundo vira claro. */
 .porta { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-5);
          background: var(--cor-identidade); }
@@ -22,6 +22,8 @@
 .marca-nome { font-family: var(--fonte-titulo); font-size: 1.5rem; line-height: 1.15;
               color: var(--cor-identidade); }
 .marca-sub { font-size: var(--fs-pequeno); color: var(--texto-suave); margin-top: 2px; }
+.assina { text-align: center; font-size: .78rem; color: var(--texto-suave); margin: var(--esp-4) 0 0; }
+.lado-pe .assina { text-align: left; color: var(--lado-suave); margin: var(--esp-3) 0 0; }
 .campo { display: block; margin-bottom: var(--esp-4); }
 .campo span { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); margin-bottom: var(--esp-1); }
 .campo input { width: 100%; font: inherit; padding: var(--esp-3); border: 1px solid var(--borda);
@@ -41,25 +43,25 @@
 /* ---------- Dentro: lateral + conteúdo ---------- */
 .recepcao { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
 
-.lado { background: var(--cor-identidade); color: var(--verde-texto);
+.lado { background: var(--cor-identidade); color: var(--lado-texto);
         padding: var(--esp-5) 0; display: flex; flex-direction: column; }
 .lado-marca { padding: 0 22px var(--esp-5); }
 .lado-marca-nome { font-family: var(--fonte-titulo); font-size: 1.25rem; line-height: 1.1; color: #fff; }
-.lado-marca-sub { font-size: var(--fs-pequeno); color: var(--verde-suave); margin-top: var(--esp-1); }
+.lado-marca-sub { font-size: var(--fs-pequeno); color: var(--lado-suave); margin-top: var(--esp-1); }
 
 /* As casas da rede, na lista; na tela do administrador, as duas páginas.
    Botão e link ficam iguais de propósito: para quem olha, é o mesmo menu. */
 .lado-casas { display: flex; flex-direction: column; }
 .lado-casas button, .lado-casas a { font: inherit; text-align: left; cursor: pointer; background: none;
                      border: 0; text-decoration: none; display: block;
-                     border-left: 3px solid transparent; padding: 11px 22px; color: var(--verde-texto); }
+                     border-left: 3px solid transparent; padding: 11px 22px; color: var(--lado-texto); }
 .lado-casas button:hover, .lado-casas a:hover { color: #fff; }
-.lado-casas [aria-current="true"] { background: var(--verde-fundo); color: #fff;
-                                    border-left-color: var(--verde-claro); font-weight: 600; }
-.lado-casas button:focus-visible, .lado-casas a:focus-visible { outline: 3px solid var(--verde-claro); outline-offset: -3px; }
+.lado-casas [aria-current="true"] { background: var(--lado-fundo); color: #fff;
+                                    border-left-color: var(--lado-claro); font-weight: 600; }
+.lado-casas button:focus-visible, .lado-casas a:focus-visible { outline: 3px solid var(--lado-claro); outline-offset: -3px; }
 
-.lado-pe { margin-top: auto; padding: var(--esp-4) 22px 0; border-top: 1px solid var(--verde-borda);
-           font-size: var(--fs-pequeno); color: var(--verde-suave); }
+.lado-pe { margin-top: auto; padding: var(--esp-4) 22px 0; border-top: 1px solid var(--lado-borda);
+           font-size: var(--fs-pequeno); color: var(--lado-suave); }
 .lado-pe b { display: block; color: #fff; font-weight: 500; font-size: var(--fs-base); }
 .lado-pe .sair, .lado-pe .elo { margin-top: var(--esp-1); }
 /* Os dois ficam lado a lado: sem um respiro, viram uma palavra so. */
@@ -112,7 +114,7 @@
 /* O "trocar senha" ao lado do "sair": mesmo peso, mesma aparencia. */
 .sair, .elo { font: inherit; font-size: var(--fs-pequeno); background: none; border: 0; padding: 0;
         color: var(--cor-destaque); cursor: pointer; text-decoration: underline; }
-.lado-pe .sair, .lado-pe .elo { color: var(--verde-claro); }
+.lado-pe .sair, .lado-pe .elo { color: var(--lado-claro); }
 
 /* ---------- Celular ---------- */
 /* A lateral deita e vira uma faixa no topo; as casas viram pastilhas. */
@@ -123,10 +125,11 @@
   .lado-marca-sub { margin: 0; }
   .lado-casas { flex-direction: row; flex-wrap: wrap; gap: var(--esp-2); }
   .lado-casas button, .lado-casas a { padding: 6px 14px; border-left: 0; border-radius: 999px;
-                       border: 1px solid var(--verde-borda); }
-  .lado-casas [aria-current="true"] { border-color: var(--verde-claro); }
+                       border: 1px solid var(--lado-borda); }
+  .lado-casas [aria-current="true"] { border-color: var(--lado-claro); }
   .lado-pe { margin: 0; padding: var(--esp-3) 0 0; display: flex; align-items: baseline; gap: var(--esp-3); }
   .lado-pe b { display: inline; }
+  .lado-pe .assina { display: none; }
   .lado-pe .sair, .lado-pe .elo { margin: 0; }
   .corpo { padding: var(--esp-5) 18px; }
   .corpo-topo h1 { font-size: 1.6rem; }
