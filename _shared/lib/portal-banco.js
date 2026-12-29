@@ -115,6 +115,9 @@
   /* ------------------------------------------------------------- entrar */
   async function entrar(email, senha) {
     var e = limparEmail(email);
+    /* Quem tem acesso do app de conferência digita só nome.sobrenome (é o que o
+       navegador preenche sozinho); o resto do endereço entra aqui, como no app. */
+    if (e && e.indexOf('@') < 0) e += '@conferencia.soberano';
     var r;
     try {
       r = await pedirCru('/auth/v1/token?grant_type=password', {
