@@ -1,10 +1,9 @@
 /* ==========================================================================
    Portal de relatórios — estilos. Depende de design-tokens/tokens.css e de
    components/componentes.css.
-   Visual "Recepção", aprovado na simulação de 23/12/2026 (quatro propostas
-   em simulacao-skins.html): lateral verde com as casas da rede, conteúdo
-   claro e o nome do relatório em serifa. As cores moram em tokens.css,
-   dentro de .sb-portal; aqui só o desenho da tela.
+   Entrada e telas do administrador: moldura de 23/12/2026. Início e
+   relatório aberto: desenho de 29/12/2026 (simulacao-moderno.html, opções B
+   e C juntas), no fim do arquivo. As cores moram em tokens.css, em .sb-portal.
    ========================================================================== */
 
 .tela[hidden] { display: none; }
@@ -73,30 +72,6 @@
 .corpo-topo h1 { font-family: var(--fonte-titulo); font-weight: 400; font-size: 2rem;
                  letter-spacing: -.01em; margin: 0; }
 .corpo-sub { margin: var(--esp-1) 0 0; color: var(--texto-suave); }
-/* O "Quem vê o quê" é de administrador: fica em segundo plano, sem peso de
-   botão principal, para não disputar com os relatórios. */
-.botao-adm { font: inherit; text-decoration: none; padding: 9px 16px; border-radius: var(--raio);
-             border: 1px solid var(--cor-identidade); background: var(--superficie); color: var(--cor-identidade); }
-.botao-adm:hover { background: var(--cor-identidade); color: #fff; }
-.botao-adm:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
-.botao-adm[hidden] { display: none; }
-
-/* ---------- Os relatórios ---------- */
-.cartoes { display: grid; gap: var(--esp-3); margin-top: var(--esp-5);
-           grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.cartao { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--esp-4);
-          text-decoration: none; color: inherit; background: var(--superficie);
-          border: 1px solid var(--borda); border-radius: 10px; padding: var(--esp-4) 18px; }
-.cartao:hover { border-color: var(--cor-identidade); box-shadow: 0 6px 18px rgba(17, 58, 48, .10); }
-.cartao:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
-/* O selo leva a cor de identidade do painel que o cartão abre (coluna `cor`
-   da tabela `relatorios`): quem usa todo dia reconhece pela cor. */
-.cartao-selo { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
-               font-family: var(--fonte-titulo); font-size: 1.15rem; color: #fff;
-               background: var(--marca-cor, var(--cor-identidade)); }
-.cartao-nome { display: block; font-family: var(--fonte-titulo); font-size: 1.1rem; line-height: 1.25; }
-.cartao-casa { display: block; font-size: var(--fs-pequeno); color: var(--texto-suave); margin-top: 2px; }
-
 /* ---------- Aguardando liberação ---------- */
 /* Mesma porta de entrada: quem aguarda ainda não está dentro. */
 .espera { text-align: center; }
@@ -133,41 +108,95 @@
   .lado-pe .sair, .lado-pe .elo { margin: 0; }
   .corpo { padding: var(--esp-5) 18px; }
   .corpo-topo h1 { font-size: 1.6rem; }
-  .cartoes { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ==========================================================================
-   Favoritos e "você estava em" (24/12/2026).
-   As duas coisas moram no NAVEGADOR de quem olha, nunca no banco: são
-   preferência de uma pessoa, não dado da rede. Mesmo caminho do "Conferido"
-   do Consumo por Setor.
+   Menu fixo, Início com prévias e o relatório ao lado (29/12/2026)
    ========================================================================== */
+body.sb-portal { font-family: var(--fonte-titulo); }
+.marca-nome, .lado-marca-nome { font-weight: 800; }
+.corpo-topo h1, .espera h2 { font-weight: 800; letter-spacing: -.02em; }
 
-/* A faixa de retomar, acima da grade. */
-.retomar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3);
-           margin-top: var(--esp-5); }
-.retomar-rotulo { font-size: var(--fs-pequeno); color: var(--texto-suave); }
-.retomar .cartao { max-width: 360px; margin-top: 0; }
-.retomar[hidden] { display: none; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: round; stroke-linejoin: round; }
 
-/* O título de cada faixa. Só aparece quando há favoritos. */
-.faixa-titulo { font-family: var(--fonte-titulo); font-weight: 400; font-size: 1.05rem;
-                color: var(--texto-suave); margin: var(--esp-5) 0 0; }
-.faixa-titulo[hidden] { display: none; }
+.casca { display: grid; grid-template-columns: 268px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.barra, .veu { display: none; }
 
-/* A estrela mora dentro do cartão, mas é um botão à parte do link: clicar
-   nela favorita, clicar no resto abre o relatório. O portal.js segura o
-   clique para os dois não brigarem. */
-.cartao { position: relative; }
-.cartao-estrela { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px;
-                  display: grid; place-items: center; cursor: pointer; font-size: 1rem;
-                  background: none; border: 0; border-radius: 50%; line-height: 1;
-                  color: var(--borda); }
-.cartao-estrela:hover { background: var(--grade); color: var(--texto-suave); }
-.cartao-estrela[aria-pressed="true"] { color: #E0A32E; }
-.cartao-estrela:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 1px; }
-/* O nome não pode passar por baixo da estrela. */
-.cartao-nome { padding-right: 26px; }
+.menu { background: var(--cor-identidade); color: var(--lado-texto); padding: 20px 12px 16px;
+        display: flex; flex-direction: column; overflow-y: auto; }
+.menu-nome { color: #fff; font-size: 1.2rem; font-weight: 800; padding: 0 10px 14px; }
+.menu h2 { font-size: .82rem; font-weight: 600; color: var(--lado-suave); margin: 0; padding: 12px 10px 4px; }
+.menu a { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: 9px;
+          color: inherit; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.menu a[hidden] { display: none; }
+.menu a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.menu a[aria-current] { background: #fff; color: var(--cor-identidade); font-weight: 700; }
+.menu a[aria-current] .ic { color: var(--cor, var(--cor-identidade)); }
+.menu a:focus-visible, .menu button:focus-visible, .barra button:focus-visible { outline: 3px solid var(--lado-claro); outline-offset: 1px; }
+.menu-pe { margin-top: auto; padding-top: 16px; }
+.menu-pe > a { border-radius: 9px; }
+.menu-pe p { font-size: .78rem; color: var(--lado-suave); margin: 0; padding: 0 10px; }
+.eu { display: flex; align-items: center; gap: 11px; padding: 12px 10px; }
+.eu b { display: block; color: #fff; font-weight: 600; }
+.eu button { font: inherit; font-size: .82rem; background: none; border: 0; padding: 0; margin-right: 10px;
+             color: var(--lado-claro); cursor: pointer; text-decoration: underline; }
+.eu-selo { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
+           background: var(--lado-claro); color: var(--lado-fundo); font-style: normal; font-weight: 800; font-size: .82rem; }
 
-/* Um fio na lateral do que foi aberto por último, para achar de relance. */
-.cartao.ultimo { border-left: 3px solid var(--cor-identidade); }
+.palco { position: relative; overflow: hidden; background: var(--fundo); min-width: 0; min-height: 0; }
+.inicio { height: 100%; overflow-y: auto; padding: 26px 28px 30px; }
+.inicio[hidden], .quadro[hidden] { display: none; }
+.inicio h1 { font-size: 1.85rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 0; }
+.inicio .recado { margin-top: var(--esp-4); }
+
+.grade-cx { display: grid; gap: 16px; margin-top: 20px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.cx { position: relative; background: var(--superficie); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(14, 29, 55, .08), 0 10px 26px rgba(14, 29, 55, .07); }
+.cx-elo { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
+.cx-elo:focus-visible { outline: 3px solid var(--cor); outline-offset: -3px; border-radius: 14px; }
+.cx-previa { display: block; height: 84px; padding: 12px 18px 0; color: var(--cor);
+             background: color-mix(in srgb, var(--cor) 11%, #fff); }
+.cx-elo:hover .cx-previa { background: color-mix(in srgb, var(--cor) 19%, #fff); }
+.cx-previa svg { display: block; width: 100%; height: 100%; }
+.cx-texto { display: block; padding: 11px 16px 13px; }
+.cx-nome { display: block; font-size: 1.05rem; font-weight: 700; line-height: 1.25; padding-right: 26px; }
+.cx-casa { display: block; font-size: .87rem; color: var(--texto-suave); }
+.cx-numero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; min-height: 1.95rem; }
+.cx-numero b { font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cx-numero span { font-size: .84rem; color: var(--texto-suave); }
+/* Enquanto o número não chega: um traço claro no lugar dele. */
+.cx-numero.esperando::before { content: ""; width: 96px; height: 14px; border-radius: 7px; background: var(--borda); align-self: center; }
+
+.estrela { position: absolute; top: 88px; right: 8px; width: 34px; height: 34px; display: grid; place-items: center;
+           font-size: 1.05rem; line-height: 1; background: none; border: 0; border-radius: 50%; cursor: pointer; color: #A9B5C6; }
+.estrela:hover { background: var(--fundo); color: var(--texto-suave); }
+.estrela[aria-pressed="true"] { color: #D9981E; }
+.estrela:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); }
+
+.quadro { height: 100%; }
+.quadro iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--fundo); }
+.quadro.abrindo::before { content: "Abrindo…"; position: absolute; inset: 0; display: grid; place-items: center;
+                          background: var(--fundo); color: var(--texto-suave); }
+
+/* Janela estreita e celular: o menu vira gaveta. */
+@media (max-width: 900px) {
+  .casca { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .barra { display: flex; align-items: center; gap: 12px; background: var(--cor-identidade); color: #fff; padding: 10px 16px 10px 8px; }
+  .barra b { flex: 1; min-width: 0; font-size: 1.1rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barra button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: inherit; cursor: pointer; border-radius: 9px; }
+  .menu { position: fixed; inset: 0 auto 0 0; width: min(300px, 84vw); z-index: 20;
+          transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+  .menu a { padding: 10px; }
+  .menu-aberto .menu { transform: none; visibility: visible; }
+  .menu-aberto .veu { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(14, 29, 55, .5); }
+  .inicio { padding: 20px 16px 28px; }
+}
+@media (max-width: 560px) {
+  .grade-cx { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cx-elo { flex-direction: row; }
+  .cx-previa { width: 112px; height: auto; flex: none; padding: 14px 12px 0; }
+  .cx-texto { flex: 1; min-width: 0; }
+  .estrela { top: 4px; right: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .menu { transition: none; } }

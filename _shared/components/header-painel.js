@@ -32,7 +32,8 @@
        levaria a uma tela de login que a pessoa nao pediu.
        O endereco e fixo porque todo painel mora dois niveis abaixo de
        dashboards/ (casa/painel/); o portal e dashboards/portal/. */
-    if (c.mostrarVoltar !== false && S.Portal && S.Portal.passe && S.Portal.passe()) {
+    /* Dentro do portal novo (num quadro) o menu ja esta ao lado. */
+    if (window.self === window.top && c.mostrarVoltar !== false && S.Portal && S.Portal.passe && S.Portal.passe()) {
       var voltar = document.createElement('a');
       voltar.className = 'sb-voltar';
       voltar.href = '../../portal/';

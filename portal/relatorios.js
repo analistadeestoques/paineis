@@ -116,6 +116,9 @@
       tr.addEventListener('click', function (ev) {
         if (ev.target.closest('.seta')) return;   /* a seta não abre a linha */
         abrir(r);
+        /* O quadro fica embaixo da lista: sem rolar até ele, parecia que o
+           clique não fazia nada (29/12/2026). */
+        $('quadro').scrollIntoView({ block: 'end' });
       });
       corpo.appendChild(tr);
     });

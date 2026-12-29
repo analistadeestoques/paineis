@@ -203,5 +203,5 @@
   --texto:       #16202F;
   --texto-suave: #5B6678;
 
-  --fonte-titulo: Fraunces, Georgia, "Times New Roman", serif;
+  --fonte-titulo: Figtree, "Segoe UI", system-ui, sans-serif;   /* era Fraunces até 29/12/2026 */
 }

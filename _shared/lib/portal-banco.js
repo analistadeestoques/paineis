@@ -331,7 +331,18 @@
       throw e;
     }
     if (!d) throw Object.assign(new Error('Você não tem acesso a este relatório. Fale com o Breno, do controle de estoques.'), { semAcesso: true });
+    voltarSolto(porta);
     return d;
+  }
+
+  /* Painel aberto direto pelo endereço, fora do portal, e sem o cabeçalho
+     comum (os copiados do artefato): sem isto não haveria como voltar. */
+  function voltarSolto(porta) {
+    if (window.self !== window.top || document.querySelector('.sb-voltar')) return;
+    var a = document.createElement('a');
+    a.className = 'sb-voltar'; a.href = porta; a.textContent = '← Relatórios';
+    a.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;padding:9px 16px;border-radius:99px;background:#15294A;color:#fff;font:600 14px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(14,29,55,.3)';
+    document.body.appendChild(a);
   }
 
   S.Portal = {

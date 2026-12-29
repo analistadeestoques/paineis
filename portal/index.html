@@ -10,10 +10,10 @@
      não responder, cai no Georgia; nada quebra. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../_shared/design-tokens/tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_shared/design-tokens/tokens.css?v=2">
 <link rel="stylesheet" href="../_shared/components/componentes.css">
-<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="portal.css?v=3">
 </head>
 <body class="sb-portal sb-painel">
 
@@ -186,49 +186,48 @@
 
 <!-- ------------------------------------------------------- Os relatórios -->
 <section class="tela" id="tela-lista" hidden>
-  <div class="recepcao">
-    <aside class="lado">
-      <div class="lado-marca">
-        <div class="lado-marca-nome">Relatórios</div>
+  <div class="casca" id="casca">
+    <nav class="menu" id="menu" aria-label="Relatórios">
+      <b class="menu-nome">Relatórios</b>
+      <!-- Início, propriedades e relatórios entram aqui, pelo portal.js. -->
+      <div id="menu-lista"></div>
+      <div class="menu-pe">
+        <a id="b-admin" href="relatorios.html" hidden>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          <span>Configurações</span></a>
+        <div class="eu"><i class="eu-selo" aria-hidden="true"></i>
+          <div><b id="nome-lista"></b>
+            <button type="button" data-ir="trocar">trocar senha</button>
+            <button type="button" class="sair">sair</button></div></div>
+        <p>Desenvolvido por Breno Marques</p>
       </div>
-      <!-- As propriedades entram aqui, pelo portal.js, e filtram a lista. -->
-      <nav class="lado-casas" id="casas" aria-label="Propriedades"></nav>
-      <div class="lado-pe">
-        <b id="nome-lista"></b>
-        <button type="button" class="elo" data-ir="trocar">trocar senha</button>
-        <button type="button" class="sair">sair</button>
-        <p class="assina">Desenvolvido por Breno Marques</p>
+    </nav>
+    <div class="veu" id="veu"></div>
+    <!-- Só no celular e em janela estreita: abre o menu. -->
+    <header class="barra">
+      <button type="button" id="b-menu" aria-label="Abrir o menu" aria-expanded="false" aria-controls="menu">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <b id="barra-titulo">Relatórios</b>
+      <i class="eu-selo" aria-hidden="true"></i>
+    </header>
+    <main class="palco">
+      <div class="inicio" id="inicio">
+        <h1 id="titulo-lista">Relatórios</h1>
+        <p class="corpo-sub">Clique em um relatório para abrir.</p>
+        <p class="recado" id="erro-lista" role="status" hidden></p>
+        <div class="grade-cx" id="grade"></div>
       </div>
-    </aside>
-    <main class="corpo">
-      <div class="corpo-topo">
-        <div>
-          <h1 id="titulo-lista">Relatórios</h1>
-          <p class="corpo-sub" id="sub-lista"></p>
-        </div>
-        <a class="botao-adm" id="b-admin" href="relatorios.html" hidden>Configurações</a>
-      </div>
-      <p class="recado" id="erro-lista" role="status" hidden></p>
-
-      <!-- O último relatório que esta pessoa abriu, neste navegador. Some na
-           primeira visita e quando ele já está nos favoritos. -->
-      <div class="retomar" id="retomar" hidden>
-        <span class="retomar-rotulo">Você estava em</span>
-        <div id="retomar-cartao"></div>
-      </div>
-
-      <!-- Os favoritos sobem para cima. Sem nenhum favorito, estes dois
-           títulos somem e a lista fica como sempre foi, sem subdivisão. -->
-      <h2 class="faixa-titulo" id="titulo-favoritos" hidden>Seus favoritos</h2>
-      <div class="cartoes" id="grade-favoritos"></div>
-      <h2 class="faixa-titulo" id="titulo-resto" hidden>Os outros</h2>
-      <div class="cartoes" id="grade"></div>
+      <!-- O relatório escolhido abre aqui dentro. -->
+      <div class="quadro" id="quadro" hidden></div>
     </main>
   </div>
 </section>
 
 <script src="../_shared/lib/config-portal.js"></script>
-<script src="../_shared/lib/portal-banco.js"></script>
-<script src="portal.js"></script>
+<script src="../_shared/lib/formatacao.js"></script>
+<script src="../_shared/lib/portal-banco.js?v=3"></script>
+<script src="../_shared/lib/leitura-planilha.js?v=2"></script>
+<script src="resumos.js"></script>
+<script src="portal.js?v=3"></script>
 </body>
 </html>

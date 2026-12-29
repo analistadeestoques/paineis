@@ -7,6 +7,9 @@
    ========================================================================== */
 (function (S) {
   'use strict';
+  /* Um painel aberto dentro do portal que perde o passe manda para esta
+     página, dentro do quadro. Aqui ela toma a janela inteira de volta. */
+  if (window.self !== window.top) { window.top.location.href = location.href; return; }
   var P = S.Portal;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -39,30 +42,18 @@
     return 'Boa noite';
   }
 
-  /* Duas letras para o selo colorido do cartão: as iniciais das duas
-     primeiras palavras que contam. "Vendas do Bar da Piscina" vira VB.
-     A PRIMEIRA palavra nunca é pulada, mesmo sendo miúda (consertado em
-     24/12/2026): antes "À la carte" virava "LC", porque o "À" caía na lista
-     das miúdas e sumia. Agora vira "AL".
-     Mesma regra em relatorios.js, na tela do administrador. */
-  var MIUDAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'à', 'o', 'no', 'na', 'em', 'por'];
+  /* As iniciais da pessoa, para o círculo do menu. */
   function iniciais(nome) {
-    var todas = String(nome || '').replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').split(/\s+/).filter(Boolean);
-    if (!todas.length) return '•';
-    var partes = [todas[0]].concat(todas.slice(1).filter(function (p) {
-      return MIUDAS.indexOf(p.toLowerCase()) < 0;
-    }));
-    return (partes[0].charAt(0) + (partes[1] ? partes[1].charAt(0) : '')).toUpperCase();
+    var p = String(nome || '').trim().split(/\s+/).filter(Boolean);
+    return p.length ? (p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase() : '•';
   }
 
-  /* --------------------------- favoritos e o último aberto (24/12/2026) ---
+  /* --------------------------- favoritos (24/12/2026) ---------------------
      Ficam no navegador de quem olha, nunca no banco: são preferência de uma
      pessoa, não dado da rede. Se o navegador recusar o localStorage (janela
      anônima, aparelho restrito), tudo continua funcionando — a pessoa só
      não guarda favorito, e a lista fica como era antes. */
-  var KFAV = 'portal-soberano-favoritos', KULT = 'portal-soberano-ultimo';
-  /* Posto pela desenharLista; a estrela chama para a tela se refazer. */
-  var redesenhar = null;
+  var KFAV = 'portal-soberano-favoritos';
 
   function guardado(chave, padrao) {
     try { var v = localStorage.getItem(chave); return v === null ? padrao : JSON.parse(v); }
@@ -77,144 +68,195 @@
   }
   function ehFavorito(chave) { return favoritos().indexOf(chave) >= 0; }
 
-  function cartao(r, mostrarCasa, comEstrela, ultimo) {
-    var a = document.createElement('a');
-    a.className = 'cartao' + (r.chave === ultimo ? ' ultimo' : '');
-    a.href = '../' + r.chave + '/';
-    a.style.setProperty('--marca-cor', r.cor);
-    /* Abrir um relatório é o que grava o "você estava em". Gravado antes de
-       a página sair, para o valor não se perder na troca. */
-    a.addEventListener('click', function () { guardar(KULT, r.chave); });
+  /* ------------------------------------------- menu, Início e relatório ---
+     Desenho de 29/12/2026 (simulacao-moderno.html, opções B e C juntas):
+     menu fixo à esquerda, cartões com prévia no Início e o relatório aberto
+     ao lado, num quadro. O endereço guarda onde a pessoa está
+     (#/casa/painel): atualizar a página e a seta de voltar funcionam. */
+  var ICONES = {
+    inicio: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z"/>',
+    barras: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    balanca: '<path d="M12 3v18M4 8l8-5 8 5M5 8l-3 7a3.5 3.5 0 0 0 6 0L5 8ZM19 8l-3 7a3.5 3.5 0 0 0 6 0L19 8Z"/>',
+    prato: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
+    picole: '<path d="M8 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM12 16v5M10 7v5M14 7v5"/>',
+    cancelar: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9.5 8l5 5M14.5 8l-5 5"/>',
+    taca: '<path d="M5 4h14l-7 8-7-8ZM12 12v8M8 20h8"/>'
+  };
+  /* Ícone e ilustração de cada relatório. São desenhos, para reconhecer de
+     longe: não mostram dado nenhum. Relatório fora da lista usa barras. */
+  var CARA = {
+    'portal-beach/consumo-por-setor': ['barras', 'colunas'],
+    'portal-beach/faltas-pdvs': ['balanca', 'calor'],
+    'portal-beach/a-la-carte': ['prato', 'linha'],
+    'portal-beach/vendas-di-pietra-paletitas': ['picole', 'pares'],
+    'portal-beach/cancelamentos': ['cancelar', 'deitadas'],
+    'portal-ab/vendas-bar-piscina': ['taca', 'colunas'],
+    'shangrila/faltas-pdvs': ['balanca', 'calor'],
+    'shangrila/vendas-consumos': ['barras', 'linha'],
+    'moteis/faltas-pdv': ['balanca', 'roscas']
+  };
+  function cara(r) { return CARA[r.chave] || ['barras', 'colunas']; }
+  function icone(nome) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[nome] + '</svg>'; }
 
-    var selo = document.createElement('span');
-    selo.className = 'cartao-selo';
-    selo.setAttribute('aria-hidden', 'true');
-    selo.textContent = iniciais(r.nome);
+  function ilustracao(tipo) {
+    var o = '';
+    function r(x, y, w, h, op) { o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="currentColor" opacity="' + op + '"/>'; }
+    if (tipo === 'colunas') [44, 58, 50, 72, 64, 80, 60, 86].forEach(function (h, i) { r(i * 25 + 2, 90 - h, 17, h, i === 7 ? 1 : .38); });
+    if (tipo === 'pares') [[60, 28], [58, 74], [28, 62], [40, 68]].forEach(function (p, i) { r(i * 50 + 4, 90 - p[0], 18, p[0], 1); r(i * 50 + 25, 90 - p[1], 18, p[1], .38); });
+    if (tipo === 'calor') for (var y = 0; y < 5; y++) for (var x = 0; x < 13; x++) { var v = (x * 7 + y * 11 + x * y) % 10; r(x * 15.4, y * 18, 13, 15, v < 3 ? .1 : v / 11 + .12); }
+    if (tipo === 'deitadas') [180, 128, 104, 70, 42].forEach(function (w, i) { r(0, i * 18, w, 11, i ? .45 : 1); });
+    if (tipo === 'linha') o = '<path d="M2 66 30 52 58 60 86 34 114 42 142 24 170 30 198 10V92H2Z" fill="currentColor" opacity=".16"/><path d="M2 66 30 52 58 60 86 34 114 42 142 24 170 30 198 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (tipo === 'roscas') [[50, 140], [150, 96]].forEach(function (c) {
+      var arco = '<circle cx="' + c[0] + '" cy="45" r="32" fill="none" stroke="currentColor" stroke-width="13" ';
+      o += arco + 'opacity=".22"/>' + arco + 'stroke-dasharray="' + c[1] + ' 300" transform="rotate(-90 ' + c[0] + ' 45)"/>';
+    });
+    return '<svg viewBox="0 0 200 90" preserveAspectRatio="' + (tipo === 'roscas' ? 'xMidYMid meet' : 'none') + '" aria-hidden="true">' + o + '</svg>';
+  }
 
-    var texto = document.createElement('span');
-    var nome = document.createElement('span');
-    nome.className = 'cartao-nome';
-    nome.textContent = r.nome;
-    texto.appendChild(nome);
-    /* A casa só aparece quando a lista mistura casas; filtrada numa casa só,
-       repetir o nome dela em todo cartão é ruído. */
-    if (mostrarCasa) {
-      var casa = document.createElement('span');
-      casa.className = 'cartao-casa';
-      casa.textContent = r.secao;
-      texto.appendChild(casa);
-    }
+  function el(tag, classe, texto) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
 
-    a.appendChild(selo);
-    a.appendChild(texto);
+  var RELS = [], RESUMO = {};
 
-    /* A estrela não vai no cartão de "você estava em": lá ele aparece
-       sozinho, fora da grade, e favoritar dali o faria pular de lugar
-       debaixo do dedo de quem clicou. */
-    if (comEstrela) {
-      var fav = ehFavorito(r.chave);
-      var e = document.createElement('button');
-      e.type = 'button';
-      e.className = 'cartao-estrela';
-      e.setAttribute('aria-pressed', String(fav));
-      e.setAttribute('aria-label', (fav ? 'Tirar ' : 'Pôr ') + r.nome + ' nos favoritos');
-      e.title = fav ? 'Tirar dos favoritos' : 'Pôr nos favoritos';
-      e.textContent = fav ? '★' : '☆';
-      e.addEventListener('click', function (ev) {
-        /* O cartão inteiro é um link: sem segurar o clique aqui, favoritar
-           abriria o relatório junto. */
-        ev.preventDefault();
-        ev.stopPropagation();
-        var lista = favoritos(), i = lista.indexOf(r.chave);
-        if (i >= 0) lista.splice(i, 1); else lista.push(r.chave);
-        guardar(KFAV, lista);
-        if (redesenhar) redesenhar();
+  function estrela(r) {
+    var fav = ehFavorito(r.chave), e = el('button', 'estrela', fav ? '★' : '☆');
+    e.type = 'button';
+    e.setAttribute('aria-pressed', String(fav));
+    e.setAttribute('aria-label', (fav ? 'Tirar ' : 'Pôr ') + r.nome + ' nos favoritos');
+    e.title = fav ? 'Tirar dos favoritos' : 'Pôr nos favoritos (aparece primeiro)';
+    e.addEventListener('click', function () {
+      var lista = favoritos(), i = lista.indexOf(r.chave);
+      if (i >= 0) lista.splice(i, 1); else lista.push(r.chave);
+      guardar(KFAV, lista);
+      desenharCartoes();
+      var nova = document.querySelector('[data-estrela="' + r.chave + '"]');
+      if (nova) nova.focus();
+    });
+    e.dataset.estrela = r.chave;
+    return e;
+  }
+
+  function porNumero(caixa, v) {
+    caixa.textContent = '';
+    caixa.classList.toggle('esperando', v === undefined);
+    if (!v) return;
+    caixa.appendChild(el('b', '', v[0]));
+    caixa.appendChild(el('span', '', v[1]));
+  }
+
+  /* Os favoritos vêm primeiro; dentro de cada parte, a ordem do banco. */
+  function desenharCartoes() {
+    var grade = $('grade');
+    grade.textContent = '';
+    RELS.filter(function (r) { return ehFavorito(r.chave); })
+      .concat(RELS.filter(function (r) { return !ehFavorito(r.chave); }))
+      .forEach(function (r) {
+        var caixa = el('div', 'cx'), a = el('a', 'cx-elo');
+        caixa.style.setProperty('--cor', r.cor || '#15294A');
+        a.href = '#/' + r.chave;
+        var previa = el('span', 'cx-previa'), texto = el('span', 'cx-texto'), num = el('span', 'cx-numero');
+        previa.innerHTML = ilustracao(cara(r)[1]);
+        num.dataset.numero = r.chave;
+        porNumero(num, RESUMO[r.chave]);
+        texto.appendChild(el('span', 'cx-nome', r.nome));
+        texto.appendChild(el('span', 'cx-casa', r.secao));
+        texto.appendChild(num);
+        a.appendChild(previa); a.appendChild(texto);
+        caixa.appendChild(a); caixa.appendChild(estrela(r));
+        grade.appendChild(caixa);
       });
-      a.appendChild(e);
+  }
+
+  function desenharMenu() {
+    var nav = $('menu-lista'), casas = [];
+    nav.textContent = '';
+    function item(destino, nomeIcone, texto, cor) {
+      var a = el('a');
+      a.href = destino;
+      if (cor) a.style.setProperty('--cor', cor);
+      a.innerHTML = icone(nomeIcone);
+      a.appendChild(el('span', '', texto));
+      return a;
     }
-    return a;
+    nav.appendChild(item('#/', 'inicio', 'Início'));
+    RELS.forEach(function (r) { if (casas.indexOf(r.secao) < 0) casas.push(r.secao); });
+    casas.forEach(function (c) {
+      nav.appendChild(el('h2', '', c));
+      RELS.filter(function (r) { return r.secao === c; }).forEach(function (r) {
+        nav.appendChild(item('#/' + r.chave, cara(r)[0], r.nome, r.cor));
+      });
+    });
+  }
+
+  function menuAberto(sim) {
+    $('casca').classList.toggle('menu-aberto', sim);
+    $('b-menu').setAttribute('aria-expanded', String(sim));
+    $('b-menu').setAttribute('aria-label', sim ? 'Fechar o menu' : 'Abrir o menu');
+  }
+
+  /* Mostra o que o endereço pede: o Início ou um relatório. */
+  function irPara() {
+    if ($('tela-lista').hidden || !RELS.length) return;
+    var chave = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    var r = RELS.filter(function (x) { return x.chave === chave; })[0];
+    var quadro = $('quadro'), agora = quadro.querySelector('iframe');
+    $('inicio').hidden = !!r;
+    quadro.hidden = !r;
+    $('menu-lista').querySelectorAll('a').forEach(function (a) {
+      if (a.getAttribute('href') === '#/' + (r ? r.chave : '')) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    $('barra-titulo').textContent = r ? r.nome : 'Relatórios';
+    document.title = r ? r.nome + ', ' + r.secao : 'Relatórios';
+    menuAberto(false);
+    if (r && agora && agora.dataset.chave === r.chave) return;
+    /* Um quadro novo a cada relatório: trocar o endereço do mesmo quadro
+       encheria a seta de voltar de passos repetidos. */
+    quadro.textContent = '';
+    if (!r) { window.scrollTo(0, 0); return; }
+    var q = el('iframe');
+    q.dataset.chave = r.chave;
+    q.title = r.nome + ', ' + r.secao;
+    q.src = '../' + r.chave + '/';
+    quadro.classList.add('abrindo');
+    q.addEventListener('load', function () { quadro.classList.remove('abrindo'); });
+    quadro.appendChild(q);
   }
 
   function desenharLista(relatorios, nomePessoa) {
-    var casas = [];
-    relatorios.forEach(function (r) { if (casas.indexOf(r.secao) < 0) casas.push(r.secao); });
-    var umaSo = casas.length === 1;
-
+    RELS = relatorios;
     var primeiro = (nomePessoa || '').trim().split(/\s+/)[0] || '';
     $('titulo-lista').textContent = primeiro ? saudacao() + ', ' + primeiro : 'Relatórios';
-
-    var grade = $('grade'), gradeFav = $('grade-favoritos');
-    var casaAgora = null;
-
-    function desenhar(casa) {
-      casaAgora = casa;
-      var mostrarCasa = !casa && !umaSo;
-      var visiveis = relatorios.filter(function (r) { return !casa || r.secao === casa; });
-      var n = visiveis.length;
-
-      var favs = visiveis.filter(function (r) { return ehFavorito(r.chave); });
-
-      /* "Você estava em": só se houver um último, ele estiver na lista
-         filtrada e não for favorito — senão apareceria duas vezes na tela. */
-      var ult = guardado(KULT, null);
-      var oUltimo = visiveis.filter(function (r) {
-        return r.chave === ult && !ehFavorito(r.chave);
-      })[0];
-
-      /* O que subiu para cima sai da grade de baixo: nenhum relatório
-         aparece duas vezes na mesma tela. */
-      var resto = visiveis.filter(function (r) {
-        return !ehFavorito(r.chave) && (!oUltimo || r.chave !== oUltimo.chave);
-      });
-
-      $('retomar').hidden = !oUltimo;
-      $('retomar-cartao').textContent = '';
-      if (oUltimo) $('retomar-cartao').appendChild(cartao(oUltimo, mostrarCasa, false, ult));
-
-      /* Sem nenhum favorito, os dois títulos somem e a tela fica exatamente
-         como era antes de 24/12/2026. */
-      $('titulo-favoritos').hidden = !favs.length;
-      $('titulo-resto').hidden = !favs.length;
-
-      gradeFav.textContent = '';
-      favs.forEach(function (r) { gradeFav.appendChild(cartao(r, mostrarCasa, true, ult)); });
-      grade.textContent = '';
-      resto.forEach(function (r) { grade.appendChild(cartao(r, mostrarCasa, true, ult)); });
-
-      /* A frase de baixo acompanha o filtro: ela diz o que está na tela. */
-      var quantos = n === 1 ? 'Um relatório liberado' : n + ' relatórios liberados';
-      var onde = casa || (umaSo ? casas[0] : '');
-      /* Nome da casa na frente, sem artigo: serve para "Shangrilá",
-         "Portal Beach" e "Motéis" sem o/a/os/as errado. */
-      $('sub-lista').textContent = onde
-        ? onde + ' — ' + quantos + ' para você.'
-        : quantos + ' para você, em ' + casas.length + ' propriedades.';
-    }
-
-    /* A lateral vira filtro. Com uma casa só não há o que filtrar. */
-    var nav = $('casas');
-    nav.textContent = '';
-    if (!umaSo) {
-      ['Tudo'].concat(casas).forEach(function (rotulo, i) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = rotulo;
-        b.setAttribute('aria-current', i === 0 ? 'true' : 'false');
-        b.addEventListener('click', function () {
-          nav.querySelectorAll('button').forEach(function (o) {
-            o.setAttribute('aria-current', String(o === b));
-          });
-          desenhar(i === 0 ? null : rotulo);
-        });
-        nav.appendChild(b);
-      });
-    }
-
-    /* A estrela chama isto para a tela se refazer, mantendo o filtro de casa
-       que estiver escolhido. */
-    redesenhar = function () { desenhar(casaAgora); };
-    desenhar(null);
+    document.querySelectorAll('.eu-selo').forEach(function (e) { e.textContent = iniciais(nomePessoa); });
+    desenharMenu();
+    desenharCartoes();
+    irPara();
+    S.resumos.carregar(relatorios, function (chave, v) {
+      RESUMO[chave] = v;
+      var n = document.querySelector('[data-numero="' + chave + '"]');
+      if (n) porNumero(n, v);
+    }).catch(function (e) {
+      console.warn('Resumos: ' + e.message);
+      document.querySelectorAll('.cx-numero.esperando').forEach(function (n) { n.classList.remove('esperando'); });
+    });
   }
+
+  /* No portal, relatório sem acesso é só um cartão sem número: aqui não se
+     manda ninguém para a porta, porque já se está nela. */
+  P.abrirRelatorio = async function (chave) {
+    var d = await P.dadosDoRelatorio(chave);
+    if (!d) throw new Error('sem acesso a ' + chave);
+    return d;
+  };
+
+  window.addEventListener('hashchange', irPara);
+  $('b-menu').addEventListener('click', function () { menuAberto(!$('casca').classList.contains('menu-aberto')); });
+  $('veu').addEventListener('click', function () { menuAberto(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menuAberto(false); });
 
   /* Decide qual tela mostrar a partir do que o banco respondeu. */
   async function entrou(cadastro) {
@@ -261,7 +303,15 @@
     });
   });
   document.querySelectorAll('.sair').forEach(function (b) {
-    b.addEventListener('click', function () { P.sair(); mostrar('entrar'); });
+    b.addEventListener('click', function () {
+      P.sair();
+      S.resumos.esquecer();
+      RELS = []; RESUMO = {};
+      $('quadro').textContent = ''; $('grade').textContent = ''; $('menu-lista').textContent = '';
+      history.replaceState(null, '', location.pathname);
+      document.title = 'Relatórios';
+      mostrar('entrar');
+    });
   });
 
   $('form-entrar').addEventListener('submit', async function (ev) {
