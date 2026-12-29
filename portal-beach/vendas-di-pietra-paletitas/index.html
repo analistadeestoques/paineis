@@ -3,211 +3,558 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vendas Di Pietra & Paletitas</title>
-<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
-<link rel="stylesheet" href="../../_shared/components/componentes.css">
+<title>Painel de Vendas – Di Pietra &amp; Paletitas</title>
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>
-  .duas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--esp-5); }
-  @media (max-width: 900px) { .duas { grid-template-columns: 1fr; } }
-  .grade-dias th, .grade-dias td { min-width: 44px; }
-  .grade-dias th:first-child, .grade-dias td:first-child { min-width: 220px; position: sticky; left: 0; background: var(--superficie); z-index: 1; }
-  .grade-dias tr.sb-grupo td:first-child { background: var(--fundo); }
-  .estado { color: var(--texto-suave); padding: var(--esp-5); text-align: center; }
-  .estado.erro { color: var(--cor-falta); }
-  .vazio { color: var(--texto-suave); font-size: var(--fs-pequeno); padding: var(--esp-3) 0; }
+/* Mesmo modelo do painel "Faltas dos PDVs": filtros no topo, cartões, tabela de apoio, rankings, resumo por mês e notas. */
+:root {
+  --bg: #f5f6f7; --surface: #ffffff; --wash: #eceef1; --ink: #14181d; --ink2: #48515d; --muted: #6f7885;
+  --line: #e1e4e8; --dp: #0072B2; --pa: #D55E00; --warn: #a15c00; --focus: #2563b8;
+  --shadow: 0 8px 24px rgba(20, 24, 29, 0.16);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101316; --surface: #181c20; --wash: #23282e; --ink: #eef0f2; --ink2: #b9c0ca; --muted: #8e98a5;
+    --line: #2b3137; --dp: #0072B2; --pa: #D55E00; --warn: #f0b24a; --focus: #6aa3f0;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101316; --surface: #181c20; --wash: #23282e; --ink: #eef0f2; --ink2: #b9c0ca; --muted: #8e98a5;
+  --line: #2b3137; --dp: #0072B2; --pa: #D55E00; --warn: #f0b24a; --focus: #6aa3f0;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; display: flex; flex-direction: column; gap: 12px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { margin: 0; font-size: 15px; font-weight: 650; text-wrap: balance; }
+p { margin: 0; }
+.sub { color: var(--ink2); font-size: 13px; }
+.muted { color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; }
+button, select { font: inherit; color: inherit; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink2); font-size: 12.5px; }
+.btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-height: 34px; cursor: pointer; }
+.btn:hover { background: var(--wash); }
+.btn:disabled { opacity: .6; cursor: default; }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctl > span { font-size: 12.5px; color: var(--ink2); }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 34px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--wash); border-radius: 9px; }
+.seg button { background: transparent; border: 0; border-radius: 7px; padding: 6px 12px; min-height: 32px; color: var(--ink2); cursor: pointer; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card-head { display: flex; flex-direction: column; gap: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; border-top: 4px solid var(--ink2); }
+.tile .label { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.tile .big { font-size: 26px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; }
+.tile .note { font-size: 12.5px; color: var(--ink2); }
+.tile .split { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink2); }
+.tile .split b { color: var(--ink); font-weight: 650; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.dot.dp, i.dp { background: var(--dp); }
+.dot.pa, i.pa { background: var(--pa); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink2); }
+.chart { position: relative; width: 100%; min-width: 0; }
+svg text { font: 11.5px var(--sans); fill: var(--muted); }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .hit { fill: transparent; cursor: pointer; }
+svg .f-dp { fill: var(--dp); }
+svg .f-pa { fill: var(--pa); }
+.gridwrap { overflow: auto; max-height: 620px; border: 1px solid var(--line); border-radius: 8px; }
+table.dg { border-collapse: separate; border-spacing: 0; font-size: 12px; width: auto; min-width: 0; }
+table.dg th, table.dg td { padding: 4px 5px; text-align: center; min-width: 34px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.dg thead th { position: sticky; top: 0; background: var(--surface); z-index: 2; font-weight: 600; color: var(--ink2); }
+table.dg th.pn, table.dg td.pn { position: sticky; left: 0; background: var(--surface); text-align: left; min-width: 170px; max-width: 210px; overflow: hidden; text-overflow: ellipsis; z-index: 1; border-right: 1px solid var(--line); }
+table.dg thead th.pn { z-index: 3; }
+table.dg td.tt, table.dg th.tt { position: sticky; right: 0; background: var(--surface); font-weight: 600; border-left: 1px solid var(--line); min-width: 62px; }
+table.dg tr.gr td { font-weight: 600; background: var(--wash); color: var(--ink2); }
+table.dg tr.gr td.pn, table.dg tr.gr td.tt { background: var(--wash); }
+table.dg tr.tot td { font-weight: 650; background: var(--wash); }
+table.dg tr.tot td.pn, table.dg tr.tot td.tt { background: var(--wash); }
+table.dg td.z { color: var(--muted); }
+table.dg.mo th, table.dg.mo td { min-width: 90px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.rk { display: flex; flex-direction: column; gap: 6px; }
+.rk-row { display: grid; grid-template-columns: minmax(90px, 1.1fr) minmax(0, 1.4fr) 112px; gap: 10px; align-items: center; min-height: 30px; }
+.rk-row.click { cursor: pointer; border-radius: 8px; }
+.rk-row.click:hover { background: var(--wash); }
+.rk-row.on { background: var(--wash); }
+.rk-name { overflow-wrap: anywhere; }
+.rk-track { height: 12px; background: var(--wash); border-radius: 6px; overflow: hidden; }
+.rk-track i { display: block; height: 100%; border-radius: 6px; }
+.rk-tracks { display: flex; flex-direction: column; gap: 4px; }
+.rk-val { text-align: right; font-weight: 600; white-space: nowrap; }
+.rk-val small { display: block; font-weight: 400; color: var(--ink2); font-size: 12px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; color: var(--ink2); }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--ink); }
+td.num, th.num { text-align: right; }
+tfoot td { font-weight: 650; border-bottom: 0; }
+.notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.notes li { display: flex; gap: 10px; align-items: flex-start; }
+.notes .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--muted); }
+.notes .ic.warn { color: var(--warn); }
+.notes svg { width: 18px; height: 18px; display: block; }
+.empty { color: var(--ink2); padding: 20px 0; text-align: center; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 8px 10px; font-size: 12.5px; max-width: 260px; display: none; }
+#tip b { font-weight: 650; }
+#tip .r { display: flex; justify-content: space-between; gap: 14px; }
+@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 800px) {
+  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .tile .big { font-size: 22px; }
+}
+@media (max-width: 480px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
-<body class="sb-painel painel-di-pietra-paletitas">
-<div id="topo"></div>
-<main class="sb-conteudo" id="conteudo">
-  <p class="estado" id="estado">Lendo a planilha do Google Drive…</p>
-</main>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Painel de Vendas – Di Pietra &amp; Paletitas</h1>
+      <p class="sub" id="lead"></p>
+    </div>
+    <div class="meta"><p id="live" role="status"></p><button type="button" id="refresh" class="btn">Atualizar agora</button></div>
+  </header>
+
+  <section class="controls" aria-label="Filtros">
+    <label class="ctl"><span>Mês</span>
+      <select id="selMes"></select>
+    </label>
+    <div class="ctl"><span>Marca</span>
+      <div class="seg" id="segMarca" role="group" aria-label="Marca">
+        <button data-v="all" aria-pressed="true">Di Pietra + Paletitas</button>
+        <button data-v="Di Pietra" aria-pressed="false">Di Pietra</button>
+        <button data-v="Paletitas" aria-pressed="false">Paletitas</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tiles" id="tiles" aria-label="Totais"></section>
+
+  <section class="card" aria-labelledby="h-res">
+    <div class="card-head"><h2 id="h-res">Resumo por mês</h2></div>
+    <div class="tablewrap"><table id="resumo"></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-meses">
+    <div class="card-head">
+      <h2 id="h-meses">Quanto vendeu em cada mês</h2>
+      <p class="sub" id="mesSub"></p>
+    </div>
+    <div class="legend"><span><i class="dot dp"></i>Di Pietra</span><span><i class="dot pa"></i>Paletitas</span></div>
+    <div class="chart" id="mesBars"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card" aria-labelledby="h-top">
+      <div class="card-head"><h2 id="h-top">Os que mais vendem</h2><p class="sub" id="topSub"></p></div>
+      <div class="rk" id="rkTop"></div>
+    </div>
+    <div class="card" aria-labelledby="h-bot">
+      <div class="card-head"><h2 id="h-bot">Os que menos vendem</h2><p class="sub" id="botSub"></p></div>
+      <div class="rk" id="rkBot"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-grid">
+    <div class="card-head">
+      <h2 id="h-grid">Quantidade vendida por produto e dia</h2>
+      <p class="sub" id="gridSub"></p>
+    </div>
+    <div class="gridwrap"><table class="dg" id="grid"></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-lucro">
+    <div class="card-head">
+      <h2 id="h-lucro">Lucro e markup por produto</h2>
+      <p class="sub">Clique no título de uma coluna para ordenar.</p>
+    </div>
+    <div class="tablewrap"><table id="lucro"></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-notas">
+    <div class="card-head"><h2 id="h-notas">Como ler</h2></div>
+    <ul class="notes" id="notas"></ul>
+    <p class="sub">Fonte: planilhas DI_PIETRA_&amp;_PALETITAS (uma por ano, uma aba por mês). Os dados são copiados da planilha todo dia, às 5h, e lidos na hora quando você clica em "Atualizar agora".</p>
+  </section>
+</div>
+<div id="tip" role="tooltip"></div>
 
 <script src="../../_shared/lib/formatacao.js"></script>
-<!-- O portal vem primeiro: e ele quem manda a pessoa para o login. -->
+<!-- O portal vem primeiro: e ele quem manda a pessoa para o login. A leitura
+     normal vem da copia das 5h no banco; so o botao Atualizar vai ao Google. -->
 <script src="../../_shared/lib/config-portal.js"></script>
 <script src="../../_shared/lib/portal-banco.js"></script>
-<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js?v=2"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
-<!-- A leitura normal vem da copia que o PortalCopia.gs guarda de
-     madrugada no banco. So o botao Atualizar vai ao Google. -->
 <script>Soberano.planilha.doPortal('portal-beach/vendas-di-pietra-paletitas');</script>
 <script src="vendas-leitura.js"></script>
-<script src="../../_shared/components/ajuda.js"></script>
-<script src="../../_shared/components/header-painel.js"></script>
-<script src="../../_shared/components/filtro-topo.js"></script>
-<script src="../../_shared/components/cartao-resumo.js"></script>
-<script src="../../_shared/components/tabela-expansivel.js"></script>
-<script src="../../_shared/components/grafico-base.js"></script>
 <script>
+/* Pagina do artefato do claude.ai (29/12/2026), com uma troca so: a leitura
+   (vendas-leitura.js). Com mais de um ano na planilha, o mes leva o ano. */
 (function () {
-  'use strict';
-  var S = window.Soberano, V = S.vendasDiPietra, fmt = S.formato;
-  var NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  var MARCAS = ['Di Pietra', 'Paletitas'];
-  var COR = { 'Di Pietra': 'var(--cor-di-pietra)', 'Paletitas': 'var(--cor-paletitas)' };
-
-  var D = null;
-  var st = { mes: null, marca: 'all' };
-  var main = document.getElementById('conteudo');
-
-  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function vazio(txt) { return el('p', 'vazio', txt); }
-  function parcial(m) { return D.ultimoDia[m] < D.diasNoMes[m]; }
-  function nomeMes(m) { return NOMES[+m.slice(5) - 1] + '/' + m.slice(0, 4) + (parcial(m) ? ' (até dia ' + D.ultimoDia[m] + ')' : ''); }
-  function mesCurto(m) { return NOMES[+m.slice(5) - 1].slice(0, 3) + (parcial(m) ? ' (até ' + D.ultimoDia[m] + ')' : ''); }
-  function un(v) { return fmt.numero(v) + ' un.'; }
-  function un1(v) { return fmt.numero(v, 1); }
-  function sel(o) {
-    o = o || {};
-    var mes = o.mes !== undefined ? o.mes : st.mes, marca = o.marca !== undefined ? o.marca : st.marca;
-    return D.linhas.filter(function (r) { return (mes === 'all' || r.m === mes) && (marca === 'all' || r.g === marca); });
-  }
-  function diasDoPeriodo() { var t = 0; (st.mes === 'all' ? D.meses : [st.mes]).forEach(function (m) { t += D.ultimoDia[m] || 0; }); return t; }
-
-  document.getElementById('topo').appendChild(S.headerPainel({
-    titulo: 'Vendas Di Pietra & Paletitas',
-    ajuda: 'Faturamento = unidades vendidas × preço de venda.\nLucro = unidades × (preço − custo). Markup = lucro ÷ custo.\n' +
-           'Média por dia = unidades ÷ dias até o último dia com venda registrada no mês.\n' +
-           'Mês marcado "até dia N" ainda está em andamento.\n' +
-           'Os produtos P12, P14 e P24 são Paletitas; picolés e sobremesas Di Pietra ficam em Di Pietra.\n' +
-           'Os cartões sempre mostram as duas marcas separadas, mesmo com o filtro de marca.\n' +
-           'Fonte: planilhas DI_PIETRA_&_PALETITAS, uma por ano (uma aba por mês).',
-    onAtualizar: carregar
-  }));
-
-  function blocoFiltros() {
-    return S.filtroTopo({
-      filtros: [
-        { id: 'mes', rotulo: 'Mês', valor: st.mes, opcoes: [{ valor: 'all', rotulo: 'Todos os meses' }].concat(D.meses.map(function (m) { return { valor: m, rotulo: nomeMes(m) }; })) },
-        { id: 'marca', rotulo: 'Marca', valor: st.marca, opcoes: [{ valor: 'all', rotulo: 'Di Pietra e Paletitas' }].concat(MARCAS.map(function (g) { return { valor: g, rotulo: g }; })) }
-      ],
-      onChange: function (v) { st.mes = v.mes; st.marca = v.marca; desenhar(); }
+  var NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var MESES = [], DIM = {}, ROWS = [], PRODS = [], LAST = {};
+  function setData(raw) {
+    var ms = {};
+    raw.forEach(function (r) { var t = 0; r.d.forEach(function (v) { t += v; }); if (t > 0) ms[r.m] = true; });
+    MESES = Object.keys(ms).sort();
+    DIM = {}; MESES.forEach(function (m) { DIM[m] = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(); });
+    ROWS = raw.filter(function (r) { return ms[r.m]; }).map(function (r) {
+      var d = r.d.slice(0, DIM[r.m]);
+      return { m: r.m, p: r.p, g: r.g, pr: r.pr, c: r.c, d: d, u: d.reduce(function (a, b) { return a + b; }, 0) };
+    });
+    PRODS = []; ROWS.forEach(function (r) { if (PRODS.indexOf(r.p) < 0) PRODS.push(r.p); });
+    LAST = {}; MESES.forEach(function (m) {
+      var l = 0;
+      ROWS.forEach(function (r) { if (r.m === m) r.d.forEach(function (v, i) { if (v > 0 && i + 1 > l) l = i + 1; }); });
+      LAST[m] = l;
     });
   }
-
-  function blocoCartoes() {
-    var dp = V.agregar(sel({ marca: 'Di Pietra' })), pa = V.agregar(sel({ marca: 'Paletitas' })), dias = diasDoPeriodo();
-    function med(u) { return dias > 0 ? u / dias : 0; }
-    return S.grupoCartoes([
-      S.cartaoResumo({ rotulo: 'Unidades vendidas', formato: un, partes: [{ rotulo: 'Di Pietra', valor: dp.u, cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: pa.u, cor: COR.Paletitas }] }),
-      S.cartaoResumo({ rotulo: 'Faturamento', partes: [{ rotulo: 'Di Pietra', valor: dp.fat, cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: pa.fat, cor: COR.Paletitas }] }),
-      S.cartaoResumo({ rotulo: 'Média de venda por dia', formato: un1, ajuda: 'Unidades por dia, em ' + dias + ' dias com venda registrada no período.',
-        partes: [{ rotulo: 'Di Pietra', valor: med(dp.u), cor: COR['Di Pietra'] }, { rotulo: 'Paletitas', valor: med(pa.u), cor: COR.Paletitas }] })
-    ]);
+  function nome(m) {
+    var anos = {}; MESES.forEach(function (k) { anos[k.slice(0, 4)] = true; });
+    return NAMES[+m.slice(5) - 1] + (Object.keys(anos).length > 1 ? '/' + m.slice(2, 4) : '');
+  }
+  function partial(m) { return LAST[m] < DIM[m]; }
+  function mesLabel(m, curto) {
+    var n = nome(m);
+    return partial(m) ? (curto ? n + ' (até ' + LAST[m] + ')' : n + ' (até dia ' + LAST[m] + ')') : n;
   }
 
-  function blocoResumo() {
-    var linhas = D.meses.map(function (m) {
-      var dp = V.agregar(sel({ mes: m, marca: 'Di Pietra' })), pa = V.agregar(sel({ mes: m, marca: 'Paletitas' }));
-      return { mes: nomeMes(m), dpu: dp.u, dpf: dp.fat, pau: pa.u, paf: pa.fat };
+  var st = { mm: 'tot', mes: 'all', marca: 'all', med: 'un', sort: 'lt', dir: -1 };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function fmtN(v) { return Math.round(v).toLocaleString('pt-BR'); }
+  function fmtR(v) { return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtR0(v) { return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); }
+  function fmtP(v) { return (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%'; }
+  function fmtM(v) { return st.med === 'un' ? fmtN(v) + ' un.' : fmtR0(v); }
+  function val(r, u) { return st.med === 'un' ? u : u * r.pr; }
+
+  function sel(opts) {
+    opts = opts || {};
+    var mes = opts.mes !== undefined ? opts.mes : st.mes;
+    var marca = opts.marca !== undefined ? opts.marca : st.marca;
+    return ROWS.filter(function (r) { return (mes === 'all' || r.m === mes) && (marca === 'all' || r.g === marca); });
+  }
+  function agg(rows) {
+    var a = { u: 0, fat: 0, luc: 0, custo: 0 };
+    rows.forEach(function (r) { a.u += r.u; a.fat += r.u * r.pr; a.luc += r.u * (r.pr - r.c); a.custo += r.u * r.c; });
+    a.mk = a.custo > 0 ? a.luc / a.custo : 0;
+    return a;
+  }
+  function periodo() {
+    if (st.mes === 'all') { var u = MESES[MESES.length - 1]; return nome(MESES[0]) + ' a ' + nome(u) + (partial(u) ? ' (' + nome(u) + ' até dia ' + LAST[u] + ')' : ''); }
+    return mesLabel(st.mes);
+  }
+
+  function renderLead() {
+    var m = st.marca === 'all' ? 'Di Pietra e Paletitas' : st.marca;
+    $('lead').textContent = m + ' · ' + periodo();
+  }
+
+  function renderTiles() {
+    var a = agg(sel());
+    var dp = agg(sel({ marca: 'Di Pietra' })), pa = agg(sel({ marca: 'Paletitas' }));
+    var t = '';
+    t += '<div class="tile"><div class="label">Unidades vendidas</div><div class="big">' + fmtN(a.u) + '</div>' +
+      '<div class="split"><span><i class="dot dp"></i>Di Pietra: <b>' + fmtN(dp.u) + '</b></span><span><i class="dot pa"></i>Paletitas: <b>' + fmtN(pa.u) + '</b></span></div></div>';
+    var ms = st.mes === 'all' ? MESES : [st.mes], dias = 0;
+    ms.forEach(function (m) { dias += LAST[m] || 0; });
+    function med(u) { return dias > 0 ? (u / dias).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '0,0'; }
+    t += '<div class="tile"><div class="label">Média de venda por dia</div><div class="big">' + med(a.u) + '</div>' +
+      '<div class="split"><span><i class="dot dp"></i>Di Pietra: <b>' + med(dp.u) + '</b></span><span><i class="dot pa"></i>Paletitas: <b>' + med(pa.u) + '</b></span><span>Unidades por dia, em ' + fmtN(dias) + ' dias</span></div></div>';
+    t += '<div class="tile"><div class="label">Faturamento</div><div class="big">' + fmtR0(a.fat) + '</div><div class="note">Unidades × preço de venda</div></div>';
+    t += '<div class="tile"><div class="label">Lucro bruto</div><div class="big">' + fmtR0(a.luc) + '</div><div class="note">Unidades × (preço − custo)</div></div>';
+    t += '<div class="tile"><div class="label">Markup médio</div><div class="big">' + fmtP(a.mk) + '</div><div class="note">Lucro ÷ custo dos produtos vendidos</div></div>';
+    $('tiles').innerHTML = t;
+  }
+
+  function renderMeses() {
+    var med = st.mm === 'med';
+    $('h-meses').textContent = med ? 'Média de venda por dia em cada mês' : 'Quanto vendeu em cada mês';
+    $('mesSub').textContent = (med ? 'Unidades vendidas por dia, em média. ' : 'Unidades vendidas no mês. ') + 'Duas colunas por mês, lado a lado: uma de cada marca. Clique num mês para filtrar a página.';
+    if (med) renderMesMedia(); else renderMesTot();
+  }
+  function renderMesTot() {
+    var data = MESES.map(function (m) {
+      return { m: m, dp: agg(sel({ mes: m, marca: 'Di Pietra' })).u, pa: agg(sel({ mes: m, marca: 'Paletitas' })).u };
     });
-    return S.secao({ titulo: 'Resumo por mês', conteudo: S.tabela({
-      colunas: [
-        { id: 'mes', rotulo: 'Mês' },
-        { id: 'dpu', rotulo: 'Di Pietra (un.)', formato: 'numero' }, { id: 'dpf', rotulo: 'Di Pietra (R$)', formato: 'moeda' },
-        { id: 'pau', rotulo: 'Paletitas (un.)', formato: 'numero' }, { id: 'paf', rotulo: 'Paletitas (R$)', formato: 'moeda' }
-      ],
-      linhas: linhas
-    }) });
-  }
-
-  function blocoGraficos() {
-    var l = el('div', 'duas'), cats = D.meses.map(mesCurto);
-    function serie(g, media) {
-      return { nome: g, cor: COR[g], valores: D.meses.map(function (m) { var u = V.agregar(sel({ mes: m, marca: g })).u; return media ? u / (D.ultimoDia[m] || 1) : u; }) };
+    var mx = niceMax(Math.max.apply(null, data.map(function (d) { return Math.max(d.dp, d.pa); }).concat([1])) * 1.12);
+    var W = 1000, H = 300, L = 46, R = 8, T = 22, B = 50, pw = W - L - R, ph = H - T - B, gw = pw / data.length, bw = Math.min(110, gw / 4);
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Unidades vendidas por mês e marca">';
+    for (var g = 0; g <= 4; g++) {
+      var y = T + ph - ph * g / 4;
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtN(mx * g / 4) + '</text>';
     }
-    l.appendChild(S.secao({ titulo: 'Quanto vendeu em cada mês', conteudo: S.graficoColunas({
-      categorias: cats, series: MARCAS.map(function (g) { return serie(g, false); }), formato: 'numero', altura: 240 }) }));
-    l.appendChild(S.secao({ titulo: 'Média de venda por dia', ajuda: 'Unidades por dia, em média, em cada mês.', conteudo: S.graficoColunas({
-      categorias: cats, series: MARCAS.map(function (g) { return serie(g, true); }), formato: un1, altura: 240 }) }));
-    return l;
-  }
-
-  function porProduto() {
-    var o = {}, ordem = [];
-    sel().forEach(function (r) {
-      if (!o[r.p]) { o[r.p] = { p: r.p, g: r.g, u: 0, fat: 0 }; ordem.push(r.p); }
-      o[r.p].u += r.u; o[r.p].fat += r.u * r.pr;
+    function bar(x, v, cls) {
+      var h = v / mx * ph, y = T + ph - h, r = Math.min(4, h);
+      if (v <= 0) return '';
+      return '<path class="' + cls + '" d="M' + x + ',' + (T + ph) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (T + ph) + 'Z"/>' +
+        '<text x="' + (x + bw / 2) + '" y="' + (y - 5) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + fmtN(v) + '</text>';
+    }
+    data.forEach(function (d, k) {
+      var gx = L + k * gw, cx = gx + gw / 2, x1 = cx - bw - 3, x2 = cx + 3;
+      var tip = '<b>' + esc(mesLabel(d.m)) + '</b><div class="r"><span>Di Pietra</span><span>' + fmtN(d.dp) + ' un.</span></div><div class="r"><span>Paletitas</span><span>' + fmtN(d.pa) + ' un.</span></div><div class="r"><span>Total</span><span>' + fmtN(d.dp + d.pa) + ' un.</span></div>';
+      if (st.mes === d.m) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
+      s += '<g data-mes="' + d.m + '" data-tip="' + esc(tip) + '" tabindex="0" role="button" style="cursor:pointer" aria-label="' + esc(mesLabel(d.m)) + '">' +
+        '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" fill="transparent"/>' +
+        bar(x1, d.dp, 'f-dp') + bar(x2, d.pa, 'f-pa') +
+        '<text x="' + cx + '" y="' + (T + ph + 18) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + esc(mesLabel(d.m, true)) + '</text>' +
+        '<text x="' + cx + '" y="' + (T + ph + 35) + '" text-anchor="middle">Total: ' + fmtN(d.dp + d.pa) + ' un.</text></g>';
     });
-    return ordem.map(function (p) { return o[p]; });
+    $('mesBars').innerHTML = s + '</svg>';
   }
 
-  function blocoRanking() {
-    var l = porProduto().filter(function (x) { return x.u > 0; }).sort(function (a, b) { return b.u - a.u; }).slice(0, 10);
-    return S.secao({ titulo: 'Produtos que mais vendem', conteudo: l.length
-      ? S.graficoBarras({ formato: un, ordenar: false, itens: l.map(function (x) { return { rotulo: x.p, valor: x.u, cor: COR[x.g] || 'var(--cor-neutro)' }; }) })
-      : vazio('Sem vendas neste filtro.') });
-  }
-
-  function blocoLucro() {
-    var primeira = {}; D.linhas.forEach(function (r) { if (!primeira[r.p]) primeira[r.p] = r; });
-    var linhas = porProduto().map(function (x) {
-      var r = primeira[x.p], lu = r.pr - r.c;
-      return { marca: x.g, produto: x.p, preco: r.pr, custo: r.c, lu: lu, mk: r.c > 0 ? lu / r.c : 0, u: x.u, lt: x.u * lu };
+  function renderMesMedia() {
+    var data = MESES.map(function (m) {
+      var dd = LAST[m] || 1; return { m: m, dp: agg(sel({ mes: m, marca: 'Di Pietra' })).u / dd, pa: agg(sel({ mes: m, marca: 'Paletitas' })).u / dd, dd: dd };
     });
-    var ordemMarca = function (g) { var i = MARCAS.indexOf(g); return i < 0 ? 9 : i; };
-    linhas.sort(function (a, b) { return ordemMarca(a.marca) - ordemMarca(b.marca) || b.lt - a.lt; });
-    var tu = 0, tl = 0; linhas.forEach(function (x) { tu += x.u; tl += x.lt; });
-    return S.tabelaExpansivel({
-      titulo: 'Lucro e markup por produto',
-      ajuda: 'Preço e custo da planilha. Lucro total = unidades vendidas no período × lucro por unidade.',
-      colunas: [
-        { id: 'produto', rotulo: 'Produto' }, { id: 'preco', rotulo: 'Preço', formato: 'moeda' }, { id: 'custo', rotulo: 'Custo un.', formato: 'moeda' },
-        { id: 'lu', rotulo: 'Lucro un.', formato: 'moeda' }, { id: 'mk', rotulo: 'Markup', formato: 'percentual' },
-        { id: 'u', rotulo: 'Unidades', formato: 'numero' }, { id: 'lt', rotulo: 'Lucro total', formato: 'moeda' }
-      ],
-      agruparPor: 'marca', linhas: linhas, rodape: { produto: 'Total', u: tu, lt: tl }
+    var mx = Math.max(8, Math.ceil(Math.max.apply(null, data.map(function (d) { return Math.max(d.dp, d.pa); }).concat([1])) * 1.15 / 8) * 8);
+    function f1(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+    var W = 1000, H = 300, L = 46, R = 8, T = 22, B = 50, pw = W - L - R, ph = H - T - B, gw = pw / data.length, bw = Math.min(110, gw / 4);
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Média de venda por dia, por mês e marca">';
+    for (var g = 0; g <= 4; g++) {
+      var y = T + ph - ph * g / 4;
+      s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + (mx * g / 4).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '</text>';
+    }
+    function bar(x, v, cls) {
+      var h = v / mx * ph, y = T + ph - h, r = Math.min(4, h);
+      if (v <= 0) return '';
+      return '<path class="' + cls + '" d="M' + x + ',' + (T + ph) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (T + ph) + 'Z"/>' +
+        '<text x="' + (x + bw / 2) + '" y="' + (y - 5) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + f1(v) + '</text>';
+    }
+    data.forEach(function (d, k) {
+      var gx = L + k * gw, cx = gx + gw / 2, x1 = cx - bw - 3, x2 = cx + 3;
+      var tip = '<b>' + esc(mesLabel(d.m)) + '</b><div class="r"><span>Di Pietra</span><span>' + f1(d.dp) + ' un./dia</span></div><div class="r"><span>Paletitas</span><span>' + f1(d.pa) + ' un./dia</span></div><div class="r"><span>Total</span><span>' + f1(d.dp + d.pa) + ' un./dia</span></div>';
+      if (st.mes === d.m) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
+      s += '<g data-mes="' + d.m + '" data-tip="' + esc(tip) + '" tabindex="0" role="button" style="cursor:pointer" aria-label="' + esc(mesLabel(d.m)) + '">' +
+        '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" fill="transparent"/>' +
+        bar(x1, d.dp, 'f-dp') + bar(x2, d.pa, 'f-pa') +
+        '<text x="' + cx + '" y="' + (T + ph + 18) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + esc(mesLabel(d.m, true)) + '</text>' +
+        '<text x="' + cx + '" y="' + (T + ph + 35) + '" text-anchor="middle">Total: ' + f1(d.dp + d.pa) + ' un. por dia</text></g>';
+    });
+    $('mesBars').innerHTML = s + '</svg>';
+  }
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    var f = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return f * p;
+  }
+  function prodAgg() {
+    return PRODS.map(function (p) {
+      var rows = sel().filter(function (r) { return r.p === p; });
+      if (!rows.length) return null;
+      var u = 0, v = 0, fat = 0;
+      rows.forEach(function (r) { u += r.u; v += val(r, r.u); fat += r.u * r.pr; });
+      return { p: p, g: rows[0].g, u: u, v: v, fat: fat };
+    }).filter(Boolean);
+  }
+  var rkDias = 0, rkMed = false;
+  function f1(v) { return v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function rkHtml(list, max) {
+    if (!list.length) return '<div class="empty">Sem produtos neste filtro.</div>';
+    return list.map(function (x) {
+      var cls = x.g === 'Di Pietra' ? 'dp' : 'pa';
+      var tip = '<b>' + esc(x.p) + '</b><div class="r"><span>Marca</span><span>' + x.g + '</span></div><div class="r"><span>Unidades</span><span>' + fmtN(x.u) + '</span></div><div class="r"><span>Faturamento</span><span>' + fmtR(x.fat) + '</span></div>' + (rkDias > 0 ? '<div class="r"><span>Média por dia</span><span>' + f1(x.u / rkDias) + ' un.</span></div>' : '');
+      var main = st.med === 'un' ? fmtN(x.u) + ' un.' : fmtR0(x.fat);
+      var small = st.med === 'un' ? fmtR0(x.fat) : fmtN(x.u) + ' un.';
+      if (rkMed) {
+        main = st.med === 'un' ? f1(x.u / rkDias) + ' un./dia' : fmtR(x.fat / rkDias) + '/dia';
+        small = 'total: ' + (st.med === 'un' ? fmtN(x.u) + ' un.' : fmtR0(x.fat));
+      }
+      return '<div class="rk-row" data-tip="' + esc(tip) + '"><div class="rk-name"><i class="dot ' + cls + '"></i>' + esc(x.p) + '</div>' +
+        '<div class="rk-track"><i class="' + cls + '" style="width:' + (max > 0 ? Math.max(x.v / max * 100, x.v > 0 ? 1.5 : 0) : 0) + '%"></i></div>' +
+        '<div class="rk-val">' + main + '<small>' + small + '</small></div></div>';
+    }).join('');
+  }
+  function renderRank() {
+    var ms = st.mes === 'all' ? MESES : [st.mes];
+    rkDias = 0; ms.forEach(function (m) { rkDias += LAST[m] || 0; });
+    rkMed = st.mm === 'med' && rkDias > 0;
+    var all = prodAgg();
+    if (rkMed) all.forEach(function (x) { x.v = x.v / rkDias; });
+    all.sort(function (a, b) { return b.v - a.v; });
+    var max = all.length ? all[0].v : 0;
+    var top = all.slice(0, 10);
+    var bot = all.slice().reverse().slice(0, 8);
+    $('topSub').textContent = 'Os 10 primeiros, por ' + (rkMed ? 'média por dia em ' : '') + (st.med === 'un' ? 'unidades' : 'faturamento') + ' · ' + periodo();
+    $('botSub').textContent = 'Os 8 últimos (inclui os que não venderam nada)';
+    $('rkTop').innerHTML = rkHtml(top, max);
+    $('rkBot').innerHTML = rkHtml(bot, max);
+  }
+
+  function renderGrid() {
+    var meses = st.mes === 'all' ? MESES : [st.mes];
+    var cols = [];
+    meses.forEach(function (m) { for (var i = 1; i <= LAST[m]; i++) cols.push({ m: m, i: i }); });
+    $('gridSub').textContent = 'Quantidade vendida de cada produto em cada dia (unidades) · ' + periodo() + (st.mes === 'all' ? ' · role para o lado para ver todos os dias' : '');
+    function mkRows(filtro) { return sel().filter(filtro); }
+    var list = PRODS.map(function (p) {
+      var rr = mkRows(function (r) { return r.p === p; });
+      if (!rr.length) return null;
+      var cells = cols.map(function (c) {
+        var v = 0;
+        rr.forEach(function (r) { if (r.m === c.m) v += r.d[c.i - 1]; });
+        return v;
+      });
+      var tot = cells.reduce(function (a, b) { return a + b; }, 0);
+      return { p: p, g: rr[0].g, cells: cells, tot: tot };
+    }).filter(Boolean).sort(function (a, b) { return b.tot - a.tot; });
+    function f(v) { return fmtN(v); }
+    var h = '<thead><tr><th class="pn">Produto</th>' + cols.map(function (c) {
+      var sub = st.mes === 'all' ? '<small style="display:block;font-weight:400;color:var(--muted);font-size:10.5px">' + NAMES[+c.m.slice(5) - 1].slice(0, 3).toLowerCase() + '</small>' : '';
+      return '<th>' + c.i + sub + '</th>';
+    }).join('') + '<th class="tt">Total</th></tr></thead><tbody>';
+    var colTot = cols.map(function () { return 0; }), colG = { 'Di Pietra': cols.map(function () { return 0; }), 'Paletitas': cols.map(function () { return 0; }) }, totG = { 'Di Pietra': 0, 'Paletitas': 0 }, all = 0;
+    list.forEach(function (x) {
+      h += '<tr><td class="pn" title="' + esc(x.p) + '"><i class="dot ' + (x.g === 'Di Pietra' ? 'dp' : 'pa') + '"></i>' + esc(x.p) + '</td>';
+      x.cells.forEach(function (v, k) { colTot[k] += v; colG[x.g][k] += v; h += '<td' + (v === 0 ? ' class="z">·' : '>' + f(v)) + '</td>'; });
+      all += x.tot; totG[x.g] += x.tot;
+      h += '<td class="tt">' + f(x.tot) + '</td></tr>';
+    });
+    if (st.marca === 'all') {
+      ['Di Pietra', 'Paletitas'].forEach(function (g) {
+        h += '<tr class="gr"><td class="pn"><i class="dot ' + (g === 'Di Pietra' ? 'dp' : 'pa') + '"></i>Soma ' + g + '</td>' + colG[g].map(function (v) { return '<td' + (v === 0 ? ' class="z">·' : '>' + f(v)) + '</td>'; }).join('') + '<td class="tt">' + f(totG[g]) + '</td></tr>';
+      });
+    }
+    h += '<tr class="tot"><td class="pn">Total do dia</td>' + colTot.map(function (v) { return '<td>' + f(v) + '</td>'; }).join('') + '<td class="tt">' + f(all) + '</td></tr></tbody>';
+    var t = $('grid'); t.className = 'dg';
+    t.innerHTML = h;
+  }
+
+  function renderLucro() {
+    var list = prodAgg().map(function (x) {
+      var r = ROWS.filter(function (q) { return q.p === x.p; })[0];
+      var lu = r.pr - r.c;
+      return { p: x.p, g: x.g, pr: r.pr, c: r.c, lu: lu, mk: r.c > 0 ? lu / r.c : 0, u: x.u, lt: x.u * lu };
+    });
+    var k = st.sort, dir = st.dir;
+    list.sort(function (a, b) { return typeof a[k] === 'string' ? dir * a[k].localeCompare(b[k], 'pt-BR') : dir * (a[k] - b[k]); });
+    var heads = [['p', 'Produto', ''], ['g', 'Marca', ''], ['pr', 'Preço', 'num'], ['c', 'Custo un.', 'num'], ['lu', 'Lucro un.', 'num'], ['mk', 'Markup', 'num'], ['u', 'Unidades', 'num'], ['lt', 'Lucro total', 'num']];
+    var h = '<thead><tr>' + heads.map(function (c) { return '<th class="sortable ' + c[2] + '" data-k="' + c[0] + '" tabindex="0">' + c[1] + (st.sort === c[0] ? (st.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var tu = 0, tl = 0;
+    list.forEach(function (x) {
+      tu += x.u; tl += x.lt;
+      h += '<tr><td>' + esc(x.p) + '</td><td><i class="dot ' + (x.g === 'Di Pietra' ? 'dp' : 'pa') + '"></i>' + x.g + '</td><td class="num">' + fmtR(x.pr) + '</td><td class="num">' + fmtR(x.c) + '</td><td class="num">' + fmtR(x.lu) + '</td><td class="num">' + fmtP(x.mk) + '</td><td class="num">' + fmtN(x.u) + '</td><td class="num">' + fmtR(x.lt) + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td></td><td class="num">' + fmtN(tu) + '</td><td class="num">' + fmtR(tl) + '</td></tr></tfoot>';
+    $('lucro').innerHTML = h;
+  }
+
+  function renderResumo() {
+    var h = '<thead><tr><th>Mês</th><th class="num">Di Pietra (un.)</th><th class="num">Paletitas (un.)</th><th class="num">Total vendido (un.)</th><th class="num">Faturamento</th><th class="num">Lucro bruto</th><th class="num">Markup</th></tr></thead><tbody>';
+    var tdp = 0, tpa = 0;
+    MESES.forEach(function (m) {
+      var dp = agg(sel({ mes: m, marca: 'Di Pietra' })), pa = agg(sel({ mes: m, marca: 'Paletitas' })), a = agg(sel({ mes: m, marca: 'all' }));
+      tdp += dp.u; tpa += pa.u;
+      h += '<tr><td>' + esc(mesLabel(m)) + '</td><td class="num">' + fmtN(dp.u) + '</td><td class="num">' + fmtN(pa.u) + '</td><td class="num">' + fmtN(a.u) + '</td><td class="num">' + fmtR(a.fat) + '</td><td class="num">' + fmtR(a.luc) + '</td><td class="num">' + fmtP(a.mk) + '</td></tr>';
+    });
+    var t = agg(sel({ mes: 'all', marca: 'all' }));
+    h += '</tbody><tfoot><tr><td>Total</td><td class="num">' + fmtN(tdp) + '</td><td class="num">' + fmtN(tpa) + '</td><td class="num">' + fmtN(t.u) + '</td><td class="num">' + fmtR(t.fat) + '</td><td class="num">' + fmtR(t.luc) + '</td><td class="num">' + fmtP(t.mk) + '</td></tr></tfoot>';
+    $('resumo').innerHTML = h;
+  }
+
+  var IC_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+  var IC_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>';
+  function renderNotas() {
+    var n = [];
+    var ult = MESES[MESES.length - 1]; if (partial(ult)) n.push(['warn', nome(ult) + ' está em andamento: tem vendas só até o dia ' + LAST[ult] + '. Por isso ele aparece menor que os outros meses.']);
+    n.push(['', 'Faturamento = unidades vendidas × preço de venda. Lucro bruto = unidades × (preço − custo). Markup = lucro ÷ custo.']);
+    n.push(['', 'Os produtos P12, P14 e P24 são contados como Paletitas. Os picolés e sobremesas Di Pietra ficam em Di Pietra.']);
+    n.push(['', 'No cartão "Unidades vendidas", o detalhe de Di Pietra e Paletitas sempre mostra as duas marcas, mesmo com o filtro de marca ligado.']);
+    $('notas').innerHTML = n.map(function (x) { return '<li><span class="ic ' + x[0] + '">' + (x[0] === 'warn' ? IC_WARN : IC_INFO) + '</span><span>' + x[1] + '</span></li>'; }).join('');
+  }
+
+  function renderAll() {
+    renderLead(); renderTiles(); renderMeses(); renderRank(); renderGrid(); renderLucro(); renderResumo(); renderNotas();
+  }
+
+  // controles
+  var selMes = $('selMes');
+  function fillMes() {
+    if (st.mes !== 'all' && MESES.indexOf(st.mes) < 0) st.mes = 'all';
+    selMes.innerHTML = '<option value="all">Todos os meses</option>' + MESES.map(function (m) { return '<option value="' + m + '">' + esc(mesLabel(m)) + '</option>'; }).join('');
+    selMes.value = st.mes;
+  }
+  selMes.addEventListener('change', function () { st.mes = selMes.value; renderAll(); });
+  function seg(id, key) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      st[key] = b.getAttribute('data-v');
+      Array.prototype.forEach.call($(id).querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      renderAll();
     });
   }
-
-  function blocoGrade() {
-    var meses = st.mes === 'all' ? D.meses : [st.mes], cols = [];
-    meses.forEach(function (m) { for (var i = 1; i <= D.ultimoDia[m]; i++) cols.push({ m: m, i: i, id: 'd' + m + '_' + i }); });
-    var o = {}, ordem = [];
-    sel().forEach(function (r) {
-      if (!o[r.p]) { o[r.p] = { marca: r.g, produto: r.p, total: 0 }; ordem.push(r.p); }
-      cols.forEach(function (c) { if (c.m === r.m) { var v = r.d[c.i - 1] || 0; if (v) { o[r.p][c.id] = (o[r.p][c.id] || 0) + v; o[r.p].total += v; } } });
-    });
-    var ordemMarca = function (g) { var i = MARCAS.indexOf(g); return i < 0 ? 9 : i; };
-    var linhas = ordem.map(function (p) { return o[p]; }).sort(function (a, b) { return ordemMarca(a.marca) - ordemMarca(b.marca) || b.total - a.total; });
-    var tot = { produto: 'Total do dia', total: 0 };
-    linhas.forEach(function (l) { cols.forEach(function (c) { if (l[c.id]) tot[c.id] = (tot[c.id] || 0) + l[c.id]; }); tot.total += l.total; });
-    var rotuloPeriodo = st.mes === 'all' ? 'todos os meses' : nomeMes(st.mes);
-    var conteudo = linhas.length && cols.length ? S.tabela({
-      colunas: [{ id: 'produto', rotulo: 'Produto (un.) — ' + rotuloPeriodo }]
-        .concat(cols.map(function (c) { return { id: c.id, rotulo: st.mes === 'all' ? c.i + '/' + NOMES[+c.m.slice(5) - 1].slice(0, 3).toLowerCase() : String(c.i), formato: 'numero' }; }))
-        .concat([{ id: 'total', rotulo: 'Total', formato: 'numero' }]),
-      linhas: linhas, agruparPor: 'marca', rodape: tot
-    }) : vazio('Sem vendas neste filtro.');
-    if (conteudo.classList && conteudo.tagName === 'TABLE') conteudo.classList.add('grade-dias');
-    return S.secaoExpansivel({ titulo: 'Quantidade vendida por produto e dia', conteudo: conteudo });
+  seg('segMarca', 'marca');
+  function pickMes(el) {
+    var row = el.closest('[data-mes]'); if (!row) return;
+    var m = row.getAttribute('data-mes');
+    st.mes = st.mes === m ? 'all' : m; selMes.value = st.mes; renderAll();
   }
-
-  function desenhar() {
-    main.innerHTML = '';
-    if (!D.meses.length) { main.appendChild(el('p', 'estado', 'Nenhuma venda registrada na planilha.')); return; }
-    if (!st.mes || (st.mes !== 'all' && D.meses.indexOf(st.mes) < 0)) st.mes = D.meses[D.meses.length - 1];
-    main.appendChild(blocoFiltros());
-    main.appendChild(blocoCartoes());
-    main.appendChild(blocoResumo());
-    main.appendChild(blocoGraficos());
-    main.appendChild(blocoRanking());
-    main.appendChild(blocoLucro());
-    main.appendChild(blocoGrade());
+  $('mesBars').addEventListener('click', function (e) { pickMes(e.target); });
+  $('mesBars').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickMes(e.target); } });
+  function sortBy(e) {
+    var th = e.target.closest('th[data-k]'); if (!th) return;
+    var k = th.getAttribute('data-k');
+    if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = (k === 'p' || k === 'g') ? 1 : -1; }
+    renderLucro();
   }
+  $('lucro').addEventListener('click', sortBy);
+  $('lucro').addEventListener('keydown', function (e) { if (e.key === 'Enter') sortBy(e); });
 
-  async function carregar() {
-    D = await V.carregar();
-    window.__vendas = D; // para conferência
-    desenhar();
+  // tooltip
+  var tip = $('tip');
+  function showTip(e) {
+    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.innerHTML = el.getAttribute('data-tip');
+    tip.style.display = 'block';
+    var x = e.clientX + 14, y = e.clientY + 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = Math.max(x, 4) + 'px'; tip.style.top = Math.max(y, 4) + 'px';
   }
+  document.addEventListener('mousemove', showTip);
+  document.addEventListener('click', function (e) { if (e.pointerType === 'touch' || e.detail === 0) showTip(e); });
+  document.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+  window.addEventListener('scroll', function () { tip.style.display = 'none'; }, true);
 
-  carregar().catch(function (e) {
-    console.error(e);
-    var p = document.getElementById('estado');
-    if (p) { p.className = 'estado erro'; p.textContent = 'Não foi possível ler a planilha: ' + e.message; }
-  });
+  // ---------- leitura: a copia das 5h no banco; o botao vai ao Google ----------
+  var ocupado = false;
+  async function carregar(aoVivo) {
+    if (ocupado) return;
+    ocupado = true; var btn = $('refresh'); btn.disabled = true;
+    $('live').textContent = aoVivo ? 'Lendo a planilha no Google Sheets…' : 'Lendo a planilha…';
+    try {
+      if (aoVivo) Soberano.planilha.aoVivoUmaVez();
+      var r = await Soberano.vendasDiPietra.carregar();
+      if (!r.linhas.length) throw new Error('a planilha não tem vendas lançadas.');
+      setData(r.linhas); fillMes(); renderAll();
+      $('live').textContent = Soberano.planilha.carimbo();
+    } catch (e) {
+      console.error(e);
+      $('live').textContent = 'Não consegui ler a planilha: ' + e.message + (MESES.length ? ' Mostrando a última leitura que funcionou.' : '');
+    } finally { ocupado = false; btn.disabled = false; }
+  }
+  $('refresh').addEventListener('click', function () { carregar(true); });
+  carregar(false);
 })();
 </script>
 </body>

@@ -2,43 +2,104 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Faltas PDVs — Portal Beach</title>
-<link rel="stylesheet" href="../../_shared/design-tokens/tokens.css">
-<link rel="stylesheet" href="../../_shared/components/componentes.css">
-<link rel="stylesheet" href="../../_shared/components/painel-faltas-pdvs.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faltas PDVs Portal Beach</title>
+<!-- Pagina do artefato do claude.ai (29/12/2026): mesmo HTML, cores e contas.
+     Estilo e codigo sao os mesmos nas duas unidades. Ver notas.md. -->
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="stylesheet" href="../../_shared/components/faltas-pdvs-artefato.css">
 </head>
-<body class="sb-painel painel-faltas-portal-beach">
-<div id="topo"></div>
-<main class="sb-conteudo" id="conteudo">
-  <p class="estado" id="estado">Lendo as planilhas do Google Drive…</p>
-</main>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>Faltas dos PDVs</h1>
+      <p class="sub" id="sub">Portal Beach, lido das planilhas de conferência dos PDVs.</p>
+    </div>
+    <div class="meta"><div class="meta-col"><span id="fresh"></span><span id="live" role="status"></span></div><button class="btn" id="reload" type="button">Atualizar agora</button></div>
+  </header>
 
-<script src="../../_shared/lib/formatacao.js"></script>
-<!-- O portal vem primeiro: e ele quem manda a pessoa para o login. -->
+  <section class="controls" aria-label="Filtros">
+    <label class="ctl"><span>Mês</span><select id="f-mes"><option value="ALL">Todos os meses</option></select></label>
+    <div class="ctl"><span>Unidade</span>
+      <div class="seg" id="f-unid" role="group" aria-label="Unidade">
+        <button type="button" data-v="ALL" aria-pressed="true">Todas</button>
+        <button type="button" data-v="Portal Beach" aria-pressed="false">Portal Beach</button>
+      </div></div>
+    <div class="ctl"><span>Setor</span>
+      <div class="seg" id="f-setor" role="group" aria-label="Setor">
+        <button type="button" data-v="ALL" aria-pressed="true">Todos</button>
+        <button type="button" data-v="Bar da Piscina" aria-pressed="false">Bar da Piscina</button>
+        <button type="button" data-v="Cozinha" aria-pressed="false">Cozinha</button>
+        <button type="button" data-v="Recepção" aria-pressed="false">Recepção</button>
+      </div></div>
+  </section>
+
+  <div id="status" class="status" role="status"><span id="st-text">Preparando a leitura das planilhas…</span><span class="dbar"><i id="st-bar"></i></span></div>
+
+  <section class="tiles" id="tiles" aria-label="Totais do período"></section>
+
+  <div class="grid2">
+    <section class="card">
+    <div class="card-head"><h2>Resumo por mês</h2><p class="sub" id="sub-tb"></p></div>
+    <div class="tablewrap" id="tb"></div>
+  </section>
+    <section class="card">
+    <div class="card-head"><h2>Comparar dois meses</h2><p class="sub" id="sub-cmp">Escolha dois meses para ver qual deles foi melhor. Saldo = sobras menos faltas.</p></div>
+    <div id="cmp"></div>
+  </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px">
+      <div class="card-head"><h2>Saldo por produto e dia</h2><p class="sub" id="sub-mes"></p></div>
+      <div class="seg" id="f-met" role="group" aria-label="Medida">
+        <button type="button" data-v="R$" aria-pressed="true">Em R$</button>
+        <button type="button" data-v="UN" aria-pressed="false">Em unidades</button>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--falta)"></i>Saldo negativo (faltou)</span><span><i style="background:var(--sobra)"></i>Saldo positivo (sobrou)</span></div>
+    <div class="gridwrap" id="ch-mes"></div>
+    <p class="sub fonte" id="fonte"></p>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="card-head"><h2>Itens que mais faltam</h2><p class="sub" id="sub-rk"></p></div>
+      <div class="rk" id="rk"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Itens que mais sobram</h2><p class="sub" id="sub-rk2"></p></div>
+      <div class="rk" id="rk2"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Em que dia da semana falta ou sobra mais</h2><p class="sub" id="sub-dow"></p></div>
+        <p class="dow-sum" id="dow-sum"></p>
+    <div class="dow" id="dow"></div>
+  </section>
+
+
+
+
+
+<section class="card">
+    <div class="card-head"><h2>Pontos de atenção nos dados</h2><p class="sub">Itens para conferir nas planilhas.</p></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<!-- O portal vem primeiro: e ele quem manda a pessoa para o login. A leitura
+     normal vem da copia das 5h no banco; so o botao Atualizar vai ao Google. -->
 <script src="../../_shared/lib/config-portal.js"></script>
 <script src="../../_shared/lib/portal-banco.js"></script>
-<script src="../../_shared/lib/leitura-planilha.js"></script>
+<script src="../../_shared/lib/leitura-planilha.js?v=2"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
-<!-- A leitura normal vem da copia que o PortalCopia.gs guarda de
-     madrugada no banco. So o botao Atualizar vai ao Google. A copia
-     traz as DUAS unidades, porque grupos e precos de uma completam
-     os da outra; o filtro por unidade continua sendo na tela. -->
 <script>Soberano.planilha.doPortal('portal-beach/faltas-pdvs');</script>
 <script src="../../_shared/lib/faltas-pdvs-leitura.js"></script>
-<script src="../../_shared/components/ajuda.js"></script>
-<script src="../../_shared/components/header-painel.js"></script>
-<script src="../../_shared/components/filtro-topo.js"></script>
-<script src="../../_shared/components/cartao-resumo.js"></script>
-<script src="../../_shared/components/tabela-expansivel.js"></script>
-<script src="../../_shared/components/grafico-base.js"></script>
-<script src="../../_shared/components/painel-faltas-pdvs.js"></script>
-<script>
-Soberano.painelFaltasPdvs({
-  unidade: 'Portal Beach',
-  setores: ['Bar da Piscina', 'Cozinha'],
-  titulo: 'Faltas PDVs — Portal Beach'
-});
-</script>
+<script src="../../_shared/components/faltas-pdvs-artefato.js"></script>
+<script>Soberano.painelFaltasArtefato('Portal Beach');</script>
 </body>
 </html>

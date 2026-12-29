@@ -38,6 +38,11 @@
   function doPortal(chaveRelatorio) { portal.chave = String(chaveRelatorio || ''); }
   function aoVivoUmaVez() { portal.umaAoVivo = true; }
   function quandoDoPortal() { return portal.quando; }
+  /** "Atualizado em 29/12 às 05:00": de quando sao os dados que estao na tela. */
+  function carimbo() {
+    var d = portal.quando ? new Date(portal.quando) : new Date(), p = function (n) { return ('0' + n).slice(-2); };
+    return 'Atualizado em ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' às ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
   /* Avisa quem mostra o carimbo na tela (header-painel.js) de quando e o que
      acabou de ser lido. '' quer dizer "lido agora, ao vivo". */
   function avisarQuando(quando) {
@@ -170,6 +175,7 @@
     doPortal: doPortal,
     aoVivoUmaVez: aoVivoUmaVez,
     quandoDoPortal: quandoDoPortal,
+    carimbo: carimbo,
     ler: ler,
     linhasParaObjetos: linhasParaObjetos,
     get configurada() { return !!(cfg.url && cfg.chave); }
