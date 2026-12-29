@@ -348,5 +348,8 @@
   /* Quem chega pelo link do e-mail cai aqui antes de tudo. */
   var doLink = P.passeDoLink();
   if (doLink && doLink.tipo === 'recovery') mostrar('nova-senha');
-  else abrir();
+  else if (doLink && doLink.tipo === 'vencido') {
+    mostrar('entrar');
+    recado('erro-entrar', 'Esse link já venceu ou foi trocado por um mais novo. Abra o último e-mail que chegou ou peça outro em "Esqueci minha senha".');
+  } else abrir();
 }(window.Soberano = window.Soberano || {}));

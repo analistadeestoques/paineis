@@ -238,7 +238,17 @@
      Supabase devolve o passe depois do # do endereço, que nunca é enviado
      ao servidor. Guardamos e limpamos a barra de endereços, para o link não
      ficar no histórico nem numa aba esquecida. */
+  var codigoDoLink = '';
   function passeDoLink() {
+    /* Link de nova senha no formato novo: ?nova-senha=<código>. O código só é
+       gasto quando a pessoa salva a senha (trocarSenha); no formato antigo, o
+       Gmail abria o link para conferir e podia gastá-lo antes da pessoa. */
+    var cod = new URLSearchParams(location.search).get('nova-senha');
+    if (cod) {
+      codigoDoLink = cod;
+      history.replaceState(null, '', location.pathname);
+      return { tipo: 'recovery', passe: null };
+    }
     var h = (location.hash || '').replace(/^#/, '');
     if (!h) return null;
     var q = {};
@@ -246,6 +256,10 @@
       var i = par.indexOf('=');
       if (i > 0) q[decodeURIComponent(par.slice(0, i))] = decodeURIComponent(par.slice(i + 1));
     });
+    if (q.error || q.error_code) {
+      history.replaceState(null, '', location.pathname + location.search);
+      return { tipo: 'vencido', passe: null };
+    }
     if (!q.access_token) return null;
     var p = guardarPasse({
       access_token: q.access_token, refresh_token: q.refresh_token,
@@ -259,6 +273,17 @@
   /* Trocar a própria senha, com o passe que veio do link. */
   async function trocarSenha(nova) {
     if (String(nova || '').length < 6) throw new Error('A senha precisa ter 6 caracteres ou mais.');
+    if (codigoDoLink) {
+      try {
+        guardarPasse(await pedirCru('/auth/v1/verify', {
+          method: 'POST', body: JSON.stringify({ type: 'recovery', token_hash: codigoDoLink })
+        }));
+      } catch (e) {
+        if (e.status && e.status < 500 && e.status !== 429) e.semPasse = true;
+        throw e;
+      }
+      codigoDoLink = '';
+    }
     var r = await pedir('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: nova }) });
     /* O passe do link não traz o nome nem o e-mail; o /user traz. */
     var p = passe();
