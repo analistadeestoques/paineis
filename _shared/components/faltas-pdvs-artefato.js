@@ -301,11 +301,13 @@ Soberano.painelFaltasArtefato = function (UNIT) {
   var IC_WARN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4M8 11.6v.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var IC_INFO = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.6v.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   function renderNotas() {
-    var N = [], keys = monthsWithData();
-    N.push(['info', 'Como ler', 'Número negativo na planilha é falta e positivo é sobra. As faltas e as sobras são somadas dia a dia, então uma falta corrigida por uma sobra no dia seguinte aparece nas duas.']);
+    var N = [], keys = monthsWithData(), EQ = Soberano.Portal.equipe;
+    $('#notes').closest('.card').querySelector('h2').textContent = EQ ? 'Pontos de atenção nos dados' : 'Como ler este relatório';
+    $('#notes').closest('.card').querySelector('.sub').hidden = !EQ;
+    N.push(['info', EQ ? 'Como ler' : 'Falta e sobra', 'Número negativo na planilha é falta e positivo é sobra. As faltas e as sobras são somadas dia a dia, então uma falta corrigida por uma sobra no dia seguinte aparece nas duas.']);
     N.push(['info', 'Valor em R$', 'O painel calcula a quantidade vezes o valor unitário da última planilha preenchida (hoje, a de ' + MES_LONGO[+keys[keys.length - 1].slice(5) - 1] + '), em todos os meses. Por isso os totais em R$ dos meses antigos podem ser diferentes do "Total (R$)" das planilhas daquela época. Produtos que não estão na planilha mais recente usam o último valor que tiveram.']);
-    if (UNIT !== 'Shangrila') N.push(['info', 'Janeiro a março de 2026 do Portal Beach', 'Nessas planilhas não há conferência dia a dia: janeiro tem poucos dias lançados e fevereiro e março têm uma única conferência, no dia 24. Na grade de saldo por produto e dia, esses meses aparecem só nos dias lançados.']);
-    if (FILES.length) {
+    if (EQ && UNIT !== 'Shangrila') N.push(['info', 'Janeiro a março de 2026 do Portal Beach', 'Nessas planilhas não há conferência dia a dia: janeiro tem poucos dias lançados e fevereiro e março têm uma única conferência, no dia 24. Na grade de saldo por produto e dia, esses meses aparecem só nos dias lançados.']);
+    if (EQ && FILES.length) {
       var semDados = FILES.filter(function (f) { return !f.erro && f.n === 0; }).map(function (f) { return f.title; });
       if (semDados.length) N.push(['info', 'Planilhas ainda sem lançamentos', semDados.join(', ') + '.']);
     }
@@ -315,7 +317,7 @@ Soberano.painelFaltasArtefato = function (UNIT) {
     });
     var z = {}; ALL.forEach(function (r) { if (r.p <= 0 && r.q !== 0) z[r.u + ' / ' + r.s + ' / ' + r.i] = true; });
     var zl = Object.keys(z);
-    if (zl.length) N.push(['warn', 'Itens sem valor unitário', 'Estes itens têm quantidade lançada e valor zerado, então entram em R$ 0: ' + zl.slice(0, 8).map(esc).join('; ') + (zl.length > 8 ? ' e mais ' + (zl.length - 8) : '') + '.']);
+    if (EQ && zl.length) N.push(['warn', 'Itens sem valor unitário', 'Estes itens têm quantidade lançada e valor zerado, então entram em R$ 0: ' + zl.slice(0, 8).map(esc).join('; ') + (zl.length > 8 ? ' e mais ' + (zl.length - 8) : '') + '.']);
     var u = {}; ALL.forEach(function (r) { if (r.s === 'Bar da Piscina') { (u[r.i] = u[r.i] || {})[r.u] = true; } });
     var only = Object.keys(u).filter(function (k) { return Object.keys(u[k]).length === 1; }).sort();
     if (only.length && !UNIT) {
@@ -323,7 +325,7 @@ Soberano.painelFaltasArtefato = function (UNIT) {
       N.push(['info', 'Nomes de itens', 'Produtos iguais com nomes diferentes entre as unidades foram agrupados pela lista aprovada. Se algum item abaixo for o mesmo produto de outra unidade, me avise para incluir na lista.<details><summary>Itens do Bar da Piscina que aparecem em só uma unidade (' + only.length + ')</summary><p><b>Só no Portal Beach:</b> ' + pb.map(esc).join(', ') + '.</p><p><b>Só na Shangrila:</b> ' + sg.map(esc).join(', ') + '.</p></details>']);
     }
     var av = []; FILES.forEach(function (f) { (f.avisos || []).forEach(function (a) { av.push(a); }); });
-    if (av.length) N.push(['warn', 'Avisos da leitura', av.slice(0, 6).map(esc).join(' ')]);
+    if (EQ && av.length) N.push(['warn', 'Avisos da leitura', av.slice(0, 6).map(esc).join(' ')]);
     ERRS.forEach(function (e) { N.push(['warn', 'Não consegui ler', esc(e)]); });
     $('#notes').innerHTML = N.map(function (n) {
       return '<li><span class="ic ' + n[0] + '">' + (n[0] === 'warn' ? IC_WARN : IC_INFO) + '</span><span><b>' + n[1] + '.</b> ' + n[2] + '</span></li>';
@@ -378,6 +380,29 @@ Soberano.painelFaltasArtefato = function (UNIT) {
     $('#fresh').textContent = fresh;
     $('#status').hidden = true;
     renderAll();
+    Soberano.tema.avisos(oQueFazer());
+  }
+
+  /* Os dois avisos do topo, sempre do ultimo mes fechado e da unidade toda:
+     o item que mais faltou em R$ e o dia da semana com mais falta. */
+  function oQueFazer() {
+    var T = Soberano.tema, k = monthsWithData().filter(function (m) { return !emAndamento(m); }).pop();
+    if (!k) return null;
+    var itens = {}, dias = [0, 0, 0, 0, 0, 0, 0];
+    ALL.forEach(function (r) {
+      if (r.m !== k || r.q >= 0) return;
+      var x = itens[r.i] || (itens[r.i] = { n: r.i, q: 0, v: 0 });
+      x.q -= r.q; x.v -= r.q * r.p;
+      if (r.w !== null) dias[r.w] -= r.q * r.p;
+    });
+    var pior = Object.keys(itens).map(function (n) { return itens[n]; }).sort(function (a, b) { return b.v - a.v; })[0];
+    if (!pior) return [['Tudo certo', 'Nenhuma falta em ' + T.mes(k), 'Nenhum item ficou abaixo do sistema.']];
+    var d = dias.indexOf(Math.max.apply(null, dias));
+    var EQ = Soberano.Portal.equipe;
+    return [
+      [EQ ? 'Conte primeiro' : 'O que mais faltou', pior.n, (EQ ? 'Foi o que mais faltou em ' + T.mes(k) : 'Em ' + T.mes(k)) + ': ' + un(pior.q) + ' un., ' + T.reais(pior.v) + '.'],
+      dias[d] > 0 ? [EQ ? 'Reforce a conferência' : 'Dia com mais falta', DOW_NOME[d].charAt(0).toUpperCase() + DOW_NOME[d].slice(1), (EQ ? 'Dia com mais falta em ' + T.mes(k) : 'Em ' + T.mes(k)) + ': ' + T.reais(dias[d]) + '.'] : null
+    ];
   }
   /* ---------- leitura ----------
      A unica troca em relacao ao artefato: onde ele lia o Drive pelo conector

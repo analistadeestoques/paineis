@@ -81,11 +81,17 @@
     $('titulo-pessoa').textContent = p.nome + ' — o que vê';
     $('b-situacao').textContent = p.situacao === 'ativo' ? 'Bloquear' : 'Liberar';
     $('grupos').textContent = 'Carregando…';
+    /* O administrador sempre vê tudo: a marca dele fica presa. */
+    $('c-equipe').checked = p.admin; $('c-equipe').disabled = true;
 
     var meus = [];
     try {
       meus = (await P.pedir('/rest/v1/usuario_relatorios?select=relatorio_id&usuario_id=eq.' + p.id) || [])
         .map(function (x) { return x.relatorio_id; });
+      var eq = await P.pedir('/rest/v1/portal_equipe?select=usuario_id&usuario_id=eq.' + p.id) || [];
+      if (aberta !== p) return;               // clicou em outra pessoa enquanto carregava
+      $('c-equipe').checked = p.admin || eq.length > 0;
+      $('c-equipe').disabled = p.admin;
     } catch (e) { recado(e.message); }
 
     var alvo = $('grupos');
@@ -172,7 +178,7 @@
 
   $('b-salvar').addEventListener('click', function () {
     if (!aberta) return;
-    var p = aberta, quer = marcados();
+    var p = aberta, quer = marcados(), corrige = $('c-equipe').checked;
     comBotao(this, 'Salvando…', async function () {
       /* Apaga o que ela tinha e grava o que ficou marcado. Duas chamadas,
          simples de entender e de conferir no banco. */
@@ -183,6 +189,12 @@
           body: JSON.stringify(quer.map(function (id) { return { usuario_id: p.id, relatorio_id: id }; }))
         });
       }
+      if (!p.admin && !$('c-equipe').disabled) {
+        if (corrige) await P.pedir('/rest/v1/portal_equipe', {
+          method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' }, body: JSON.stringify({ usuario_id: p.id })
+        });
+        else await P.pedir('/rest/v1/portal_equipe?usuario_id=eq.' + p.id, { method: 'DELETE' });
+      }
       /* Liberar relatório para quem está aguardando já libera a pessoa:
          sem isso ela continuaria vendo a tela de espera. */
       if (quer.length && p.situacao === 'aguardando') {
@@ -192,7 +204,7 @@
         });
       }
       await carregar();
-      certo(quer.length ? 'Pronto. ' + p.nome + ' vê ' + quer.length + ' relatório' + (quer.length > 1 ? 's' : '') + '.'
+      certo(quer.length ? 'Pronto. ' + p.nome + ' vê ' + quer.length + ' relatório' + (quer.length > 1 ? 's' : '') + (p.admin || corrige ? ', com a parte de corrigir.' : ', só leitura.')
                         : 'Pronto. ' + p.nome + ' não vê nenhum relatório.');
     });
   });

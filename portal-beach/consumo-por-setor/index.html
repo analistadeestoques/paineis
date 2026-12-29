@@ -231,6 +231,7 @@ svg .f-buf { fill: var(--s-buf); }
 #cor-notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .chk { width: 18px; height: 18px; accent-color: var(--info); cursor: pointer; }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 <div class="wrap" id="app">
@@ -299,7 +300,7 @@ svg .f-buf { fill: var(--s-buf); }
     <div class="tbl" id="buf-tb"></div>
   </section>
 
-  <section class="card" id="card-out">
+  <section class="card so-equipe" id="card-out">
     <div class="card-head"><h2>Lançamentos muito acima do normal</h2><p class="sub">Saídas de pelo menos 4× o normal do item e impacto acima de R$ 150. Confira se são reais ou erro de digitação e marque a caixa: o lançamento sai da lista.</p></div>
     <style>.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.ocard{background:var(--wash);border-radius:10px;padding:12px 14px}.ocard .oh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}.ocard .on{font-size:13px;line-height:1.35}.ocard .on small,.ocard .oi small{display:block;color:var(--ink2);font-size:11px}.ocard .oi{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:16px;white-space:nowrap}.ocard ul.od{list-style:none;margin:0;padding:0}.ocard ul.od li{border-top:1px solid var(--grid)}.ocard ul.od label{display:grid;grid-template-columns:18px 44px 1fr auto;gap:8px;align-items:center;padding:7px 0;cursor:pointer;font-size:12.5px}.ocard .odt{font-variant-numeric:tabular-nums;color:var(--ink2)}.ocard .oq small{color:var(--ink2)}.ocard .oim{font-variant-numeric:tabular-nums;font-weight:600}</style>
     <p class="sub" id="out-note"></p>
@@ -354,10 +355,12 @@ svg .f-buf { fill: var(--s-buf); }
      pagina tentar qualquer leitura. leitura-planilha.js e config-dados.js
      continuam aqui porque o botao "Atualizar agora" le as planilhas ao vivo. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <script src="consumo-leitura.js"></script>
+<script src="../../_shared/components/tema.js"></script>
+<script>Soberano.tema.vestir('consumo');</script>
 <script>
 (function () {
   var D, MES, MESK, MI, ITEMS, byKey, costDay, CSM;
@@ -910,6 +913,12 @@ svg .f-buf { fill: var(--s-buf); }
     var anos = MES.map(function (m) { return m.ano; }).filter(function (a, i, l) { return l.indexOf(a) === i; }).join(' e ');
     N.push(['info', 'Anos no painel', 'O painel mostra os lançamentos de ' + anos + '. Um ano novo entra sozinho quando a planilha dele tiver lançamentos.']);
     N.push(['info', 'Custo pelo último preço', 'O custo de cada item usa o valor da última compra registrado em cada mês, como nas planilhas.']);
+    /* Na visao de leitura ficam so os recados que ajudam a ler o numero. */
+    $('#card-notas h2').firstChild.data = window.Soberano.Portal.equipe ? 'Pontos de atenção nos dados' : 'Como ler este relatório';
+    if (!window.Soberano.Portal.equipe) $('#card-notas .sub').textContent = 'Recados que ajudam a entender os números.';
+    if (!window.Soberano.Portal.equipe) N = N.filter(function (n) {
+      return !/^(PAX em branco|Buffet sem valor|Itens unificados|Anos no painel)/.test(n[1]);
+    }).map(function (n) { return /^(Estes números|Buffet sem a leitura)/.test(n[1]) ? [n[0], n[1], n[2].replace(/ \([^)]*\)/, '').replace(/ Use "Atualizar agora" para tentar de novo\./, '')] : n; });
     N = N.filter(function (n) { if (st.setor === 'CAFE') return !/^(Buffet|Itens unificados)/.test(n[1]); if (st.setor === 'COZ' || st.setor === 'BUF') return n[1] !== 'PAX em branco'; return true; });
     $('#notes').innerHTML = N.map(function (n) {
       return '<li><span class="ic ' + n[0] + '">' + (n[0] === 'warn' ? IC_WARN : IC_INFO) + '</span><span><b>' + n[1] + '.</b> ' + n[2] + '</span></li>';
@@ -1343,6 +1352,23 @@ svg .f-buf { fill: var(--s-buf); }
   }
   function applyData(d) {
     setData(d); if (!st.mesTocado) st.mes = lastClosed(); ensureState(); renderMonthButtons(); buildSelect(); renderResumo(); renderNotes(); renderMeta(); renderAll(); renderCor();
+    Soberano.tema.avisos(oQueFazer());
+  }
+  /* Os avisos do topo, do ultimo mes fechado: o item que mais encareceu a conta
+     contra o mes anterior e o que mais pesa nela. */
+  function oQueFazer() {
+    var T = Soberano.tema, k = lastClosed(), ant = MESK[MESK.indexOf(k) - 1];
+    if (!k) return null;
+    var nomeMes = MI[k].nome.toLowerCase(), custo = function (it, m) { return it.m[m] ? it.m[m].c : 0; };
+    var l = ITEMS.filter(function (it) { return it.s === 'CAFE' || it.s === 'COZ'; });
+    var total = l.reduce(function (t, it) { return t + custo(it, k); }, 0);
+    var peso = l.slice().sort(function (a, b) { return custo(b, k) - custo(a, k); })[0];
+    var alta = ant ? l.slice().sort(function (a, b) { return (custo(b, k) - custo(b, ant)) - (custo(a, k) - custo(a, ant)); })[0] : null;
+    var setor = function (it) { return it.s === 'CAFE' ? 'Café da manhã' : 'Cozinha'; };
+    return [
+      alta && custo(alta, k) > custo(alta, ant) ? ['Veja por que subiu', alta.nome, setor(alta) + ': ' + T.reais(custo(alta, k) - custo(alta, ant)) + ' a mais em ' + nomeMes + ' que em ' + MI[ant].nome.toLowerCase() + '.'] : null,
+      peso && total ? ['Negocie primeiro', peso.nome, 'É o item que mais pesa: ' + T.reais(custo(peso, k)) + ' em ' + nomeMes + ', ' + (custo(peso, k) / total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '% do custo.'] : null
+    ];
   }
 
   // ---------- 3 Corações ----------
@@ -1706,5 +1732,7 @@ body{background:#EAF0F5;overflow-x:hidden}
 #kpis{order:1}#sec-graf{order:2}#card-pm{order:3}#card-chg{order:4}#sec-itens{order:5}
 #card-buf{order:6}#card-res{order:7}#card-dia{order:8}#card-out{order:9}#card-notas{order:10}#cor{order:11}
 </style>
+<!-- O tema vem por último, para valer sobre o #redesign. -->
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </body>
 </html>

@@ -318,6 +318,26 @@
     return d ? { nome: r[0].nome, conteudo: d.conteudo, atualizadoEm: d.atualizado_em } : null;
   }
 
+  /* As duas visões dos relatórios (29/12/2026). EQUIPE (o administrador e quem
+     ele marcar em "Quem vê o quê") vê também o que é para corrigir: lançamento
+     fora do normal, item sem preço, planilha em branco. LEITURA (diretoria e
+     gerentes) vê só o resultado. Na dúvida, ou se o banco não responder, é
+     leitura. No painel: classe `so-equipe` no bloco, ou `Soberano.Portal.equipe`.
+     É separação de TELA: os dados do relatório chegam inteiros aos dois. */
+  async function souDaEquipe() {
+    var p = passe();
+    if (!p || !p.uid) return false;
+    try {
+      var r = await pedir('/rest/v1/usuarios?select=admin,portal_equipe(usuario_id)&auth_uid=eq.' + encodeURIComponent(p.uid) + '&limit=1');
+      var u = r && r[0], m = u && u.portal_equipe;
+      return !!u && (u.admin === true || (Array.isArray(m) ? m.length > 0 : !!m));
+    } catch (e) {
+      if (e.semPasse) throw e;
+      console.warn('Visão de leitura: ' + e.message);
+      return false;
+    }
+  }
+
   /* Abre um painel: ou devolve os dados, ou manda a pessoa para a porta do
      portal (sem passe), ou avisa que ela não tem acesso àquele relatório. */
   async function abrirRelatorio(chave, caminhoDoPortal) {
@@ -325,7 +345,10 @@
     if (!passe()) { location.href = porta; return null; }
     var d;
     try {
-      d = await dadosDoRelatorio(chave);
+      var dois = await Promise.all([dadosDoRelatorio(chave), souDaEquipe()]);
+      d = dois[0];
+      S.Portal.equipe = dois[1];
+      document.documentElement.classList.toggle('leitura', !dois[1]);
     } catch (e) {
       if (e.semPasse) { location.href = porta; return null; }
       throw e;
@@ -345,7 +368,10 @@
     document.body.appendChild(a);
   }
 
+  document.documentElement.classList.add('leitura');   // até o banco dizer o contrário
+
   S.Portal = {
+    equipe: false,
     entrar: entrar, criarAcesso: criarAcesso, sair: sair, renovar: renovar,
     dadosDoRelatorio: dadosDoRelatorio, abrirRelatorio: abrirRelatorio,
     passeDoLink: passeDoLink, trocarSenha: trocarSenha, pedirNovaSenha: pedirNovaSenha,

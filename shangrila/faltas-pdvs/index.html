@@ -8,6 +8,8 @@
      Estilo e codigo sao os mesmos nas duas unidades. Ver notas.md. -->
 <style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <link rel="stylesheet" href="../../_shared/components/faltas-pdvs-artefato.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </head>
 <body>
 <main class="wrap">
@@ -94,12 +96,14 @@
 <!-- O portal vem primeiro: e ele quem manda a pessoa para o login. A leitura
      normal vem da copia das 5h no banco; so o botao Atualizar vai ao Google. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js?v=2"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <script>Soberano.planilha.doPortal('shangrila/faltas-pdvs');</script>
 <script src="../../_shared/lib/faltas-pdvs-leitura.js"></script>
-<script src="../../_shared/components/faltas-pdvs-artefato.js"></script>
+<script src="../../_shared/components/tema.js"></script>
+<script>Soberano.tema.vestir('shangrila');</script>
+<script src="../../_shared/components/faltas-pdvs-artefato.js?v=3"></script>
 <script>Soberano.painelFaltasArtefato('Shangrila');</script>
 </body>
 </html>

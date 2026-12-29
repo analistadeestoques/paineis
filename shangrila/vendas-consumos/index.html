@@ -78,6 +78,8 @@
 
   .legenda { font-size:var(--fs-pequeno); color:var(--texto-suave); margin-top:var(--esp-2); }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </head>
 <body class="sb-painel painel-vendas-shangrila">
 <div id="topo"></div>
@@ -89,13 +91,14 @@
 <script src="../../_shared/lib/formatacao.js"></script>
 <!-- O portal vem primeiro: e ele quem manda a pessoa para o login. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <!-- A leitura normal vem da copia que o PortalCopia.gs guarda de
      madrugada no banco. So o botao Atualizar vai ao Google. -->
 <script>Soberano.planilha.doPortal('shangrila/vendas-consumos');</script>
 <script src="vendas-shangrila-leitura.js"></script>
+<script src="../../_shared/components/tema.js"></script>
 <script src="../../_shared/components/ajuda.js"></script>
 <script src="../../_shared/components/header-painel.js"></script>
 <script src="../../_shared/components/filtro-topo.js"></script>
@@ -293,13 +296,13 @@
     var a = mes(), box = el('div'), houve = false;
     if (a.estornoN > 0) {
       var e = el('div', 'recado');
-      e.appendChild(el('h3', null, 'Estornos'));
+      if (S.Portal.equipe) e.appendChild(el('h3', null, 'Estornos'));
       e.appendChild(el('p', null, fmt.numero(a.estornoN) + ' lançamento(s) estornado(s) em ' + a.rot + ', ' +
         rs(Math.abs(a.estorno)) + ' — ' + pc(Math.abs(a.estorno) / (a.valor || 1)) + ' do faturamento do mês. ' +
         'O faturamento mostrado já desconta esses lançamentos.'));
       box.appendChild(e); houve = true;
     }
-    var fora = V.atencao(D, i);
+    var fora = S.Portal.equipe ? V.atencao(D, i) : [];
     if (fora.length) {
       var f = el('div', 'recado');
       f.appendChild(el('h3', null, 'Dias fora da média'));
@@ -307,7 +310,7 @@
         fora.map(function (d) { return d.d + ' (' + rs(d.valor) + ')'; }).join(' · ') + '.'));
       box.appendChild(f); houve = true;
     }
-    var faltando = mesesFaltando();
+    var faltando = S.Portal.equipe ? mesesFaltando() : [];
     if (faltando.length) {
       var g = el('div', 'recado');
       g.appendChild(el('h3', null, faltando.length === 1 ? 'Falta um mês' : 'Faltam meses'));
@@ -335,7 +338,19 @@
   }
 
   // ---------------- Desenho ----------------
+  Soberano.tema.vestir('recepcao');
+  /* os avisos do topo, do mês escolhido: o produto que mais fatura e a família que
+     mais caiu contra o mesmo mês do ano passado */
+  function oQueFazer() {
+    var T = S.tema, p = V.produtosDoMes(D, i).porValor[0], mv = V.movimento(D, i, 1), c = mv && mv.cairam[0];
+    return [
+      p && p.valor > 0 ? ['Continue oferecendo', T.nome(p.nome), 'É o que mais fatura em ' + D.rot[i] + ': ' + rs(p.valor) + ', ' + fmt.numero(p.qtde) + ' un.'] : null,
+      c ? ['Recupere as vendas', T.nome(c.nome), 'Caiu ' + rs(-c.dif) + ' contra ' + mv.mesAnterior + '.'] : null
+    ];
+  }
+
   function desenhar() {
+    Soberano.tema.avisos(oQueFazer());
     var a = mes();
     corpo.innerHTML = '';
     corpo.appendChild(manchete());
@@ -368,9 +383,11 @@
       ajuda: 'Os três produtos de maior faturamento no mês.', conteudo: blocoPodio(p) }));
     corpo.appendChild(l1);
 
-    corpo.appendChild(S.secao({ titulo: 'Pontos de atenção',
+    /* Leitura vê só os estornos, que são dinheiro; o resto é para a equipe corrigir. */
+    if (S.Portal.equipe) corpo.appendChild(S.secao({ titulo: 'Pontos de atenção',
       ajuda: 'Estornos do mês, dias que fugiram da média do dia e meses sem relatório na pasta.',
       conteudo: blocoAtencao() }));
+    else if (a.estornoN > 0) corpo.appendChild(S.secao({ titulo: 'Estornos do mês', conteudo: blocoAtencao() }));
 
     // ---- Detalhe atrás da seta ----
     corpo.appendChild(S.secaoExpansivel({ titulo: 'Produtos de maior giro — ' + a.rot,

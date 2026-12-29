@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../_shared/design-tokens/tokens.css?v=2">
 <link rel="stylesheet" href="../_shared/components/componentes.css">
-<link rel="stylesheet" href="portal.css?v=3">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="portal.css?v=4">
+<link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body class="sb-portal sb-painel">
 
@@ -67,6 +67,9 @@
              da moldura, lá em cima. -->
         <div class="bloco-corpo">
           <div id="grupos"></div>
+          <label class="marcar da-equipe"><input type="checkbox" id="c-equipe">
+            <span><b>Ajuda a corrigir</b>Vê também os lançamentos fora do normal, os itens sem preço e o
+            botão Atualizar. Sem esta marca, a pessoa vê só o resultado.</span></label>
           <div class="acoes-pessoa">
             <button type="button" class="sb-botao" id="b-salvar">Salvar</button>
             <button type="button" class="sb-botao fraco" id="b-senha">Mandar e-mail de nova senha</button>
@@ -80,7 +83,7 @@
 </div>
 
 <script src="../_shared/lib/config-portal.js"></script>
-<script src="../_shared/lib/portal-banco.js"></script>
-<script src="admin.js"></script>
+<script src="../_shared/lib/portal-banco.js?v=4"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

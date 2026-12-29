@@ -82,35 +82,26 @@
     cancelar: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9.5 8l5 5M14.5 8l-5 5"/>',
     taca: '<path d="M5 4h14l-7 8-7-8ZM12 12v8M8 20h8"/>'
   };
-  /* Ícone e ilustração de cada relatório. São desenhos, para reconhecer de
-     longe: não mostram dado nenhum. Relatório fora da lista usa barras. */
+  /* Ícone do menu e objetos do cartão (imagens de _shared/objetos; o primeiro
+     fica na frente). Relatório fora da lista usa barras. */
   var CARA = {
-    'portal-beach/consumo-por-setor': ['barras', 'colunas'],
-    'portal-beach/faltas-pdvs': ['balanca', 'calor'],
-    'portal-beach/a-la-carte': ['prato', 'linha'],
-    'portal-beach/vendas-di-pietra-paletitas': ['picole', 'pares'],
-    'portal-beach/cancelamentos': ['cancelar', 'deitadas'],
-    'portal-ab/vendas-bar-piscina': ['taca', 'colunas'],
-    'shangrila/faltas-pdvs': ['balanca', 'calor'],
-    'shangrila/vendas-consumos': ['barras', 'linha'],
-    'moteis/faltas-pdv': ['balanca', 'roscas']
+    'portal-beach/consumo-por-setor': ['barras', ['xicara']],
+    'portal-beach/faltas-pdvs': ['balanca', ['latinha', 'garrafa']],
+    'portal-beach/vendas-di-pietra-paletitas': ['picole', ['picole', 'picoleuva']],
+    'portal-ab/vendas-bar-piscina': ['taca', ['drink']],
+    'shangrila/faltas-pdvs': ['balanca', ['garrafa', 'latinhalaranja']],
+    'shangrila/vendas-consumos': ['barras', ['drink', 'latinha']],
+    'moteis/faltas-pdv': ['balanca', ['chave']]
   };
-  function cara(r) { return CARA[r.chave] || ['barras', 'colunas']; }
+  function cara(r) { return CARA[r.chave] || ['barras', []]; }
   function icone(nome) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[nome] + '</svg>'; }
 
-  function ilustracao(tipo) {
-    var o = '';
-    function r(x, y, w, h, op) { o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="currentColor" opacity="' + op + '"/>'; }
-    if (tipo === 'colunas') [44, 58, 50, 72, 64, 80, 60, 86].forEach(function (h, i) { r(i * 25 + 2, 90 - h, 17, h, i === 7 ? 1 : .38); });
-    if (tipo === 'pares') [[60, 28], [58, 74], [28, 62], [40, 68]].forEach(function (p, i) { r(i * 50 + 4, 90 - p[0], 18, p[0], 1); r(i * 50 + 25, 90 - p[1], 18, p[1], .38); });
-    if (tipo === 'calor') for (var y = 0; y < 5; y++) for (var x = 0; x < 13; x++) { var v = (x * 7 + y * 11 + x * y) % 10; r(x * 15.4, y * 18, 13, 15, v < 3 ? .1 : v / 11 + .12); }
-    if (tipo === 'deitadas') [180, 128, 104, 70, 42].forEach(function (w, i) { r(0, i * 18, w, 11, i ? .45 : 1); });
-    if (tipo === 'linha') o = '<path d="M2 66 30 52 58 60 86 34 114 42 142 24 170 30 198 10V92H2Z" fill="currentColor" opacity=".16"/><path d="M2 66 30 52 58 60 86 34 114 42 142 24 170 30 198 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
-    if (tipo === 'roscas') [[50, 140], [150, 96]].forEach(function (c) {
-      var arco = '<circle cx="' + c[0] + '" cy="45" r="32" fill="none" stroke="currentColor" stroke-width="13" ';
-      o += arco + 'opacity=".22"/>' + arco + 'stroke-dasharray="' + c[1] + ' 300" transform="rotate(-90 ' + c[0] + ' 45)"/>';
-    });
-    return '<svg viewBox="0 0 200 90" preserveAspectRatio="' + (tipo === 'roscas' ? 'xMidYMid meet' : 'none') + '" aria-hidden="true">' + o + '</svg>';
+  /* Para o relatório que ainda não tem objeto: barras na cor dele. */
+  function barrinhas() {
+    return '<svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">' +
+      [44, 58, 50, 72, 64, 80, 60, 86].map(function (h, i) {
+        return '<rect x="' + (i * 25 + 2) + '" y="' + (90 - h) + '" width="17" height="' + h + '" rx="3" fill="currentColor" opacity="' + (i === 7 ? 1 : .38) + '"/>';
+      }).join('') + '</svg>';
   }
 
   function el(tag, classe, texto) {
@@ -159,7 +150,12 @@
         caixa.style.setProperty('--cor', r.cor || '#15294A');
         a.href = '#/' + r.chave;
         var previa = el('span', 'cx-previa'), texto = el('span', 'cx-texto'), num = el('span', 'cx-numero');
-        previa.innerHTML = ilustracao(cara(r)[1]);
+        if (cara(r)[1].length) cara(r)[1].forEach(function (o) {
+          var i = new Image();
+          i.alt = ''; i.src = '../_shared/objetos/' + o + '.webp';
+          previa.appendChild(i);
+        });
+        else previa.innerHTML = barrinhas();
         num.dataset.numero = r.chave;
         porNumero(num, RESUMO[r.chave]);
         texto.appendChild(el('span', 'cx-nome', r.nome));

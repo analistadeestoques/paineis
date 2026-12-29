@@ -158,3 +158,12 @@ table.relatorios tr.escondido .selo-rel { filter: grayscale(1); }
   .campo-lado { grid-template-columns: minmax(0, 1fr); }
   .faixa-conta .sb-botao { margin-left: 0; width: 100%; justify-content: center; }
 }
+
+/* A marca de quem ajuda a corrigir (29/12/2026): separada dos relatórios,
+   porque muda o jeito de ver, e não o que a pessoa vê. */
+.marcar.da-equipe { display: flex; align-items: flex-start; gap: var(--esp-3); margin: 0 0 var(--esp-4);
+                    padding: var(--esp-3) var(--esp-4); border-radius: 10px; background: var(--grade); }
+.marcar.da-equipe input { margin-top: 3px; flex: none; }
+.marcar.da-equipe b { display: block; }
+.marcar.da-equipe span { font-size: var(--fs-pequeno); color: var(--texto-suave); }
+.marcar.da-equipe b { font-size: var(--fs-base); color: var(--texto); }

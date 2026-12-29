@@ -46,6 +46,8 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
 .dois thead tr:nth-child(2) th:first-child{position:sticky;left:auto;text-align:right;background:var(--surface)}
 @media (max-width:760px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </head>
 <body>
 <main class="wrap">
@@ -58,7 +60,7 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
  <label>Mês <select id="f-mes"></select></label>
  <label>Grupo <select id="f-grupo"></select></label>
 </div>
-<div class="card alerta" id="alerta" hidden></div>
+<div class="card alerta so-equipe" id="alerta" hidden></div>
 <section class="g2" id="saldos" hidden></section>
 <section class="g3" id="totais"></section>
 <section class="card"><h2>Acompanhamento mensal das conferências</h2><p class="sub">Soma das conferências de cada mês, pela data registrada na planilha. Segue o filtro de grupo.</p><div class="scroll" id="evol"></div></section>
@@ -83,11 +85,13 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
 <!-- O portal vem primeiro: e ele quem manda a pessoa para o login. A leitura
      normal vem da copia das 5h no banco; so o botao Atualizar vai ao Google. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js?v=2"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <script>Soberano.planilha.doPortal('moteis/faltas-pdv');</script>
 <script src="moteis-leitura.js"></script>
+<script src="../../_shared/components/tema.js"></script>
+<script>Soberano.tema.vestir('moteis');</script>
 <script>
 /* Pagina do artefato do claude.ai (29/12/2026), com uma troca so: a leitura.
    Quem le as abas agora e moteis-leitura.js, da planilha unica dos motéis. */
@@ -233,6 +237,20 @@ function roscas(r){
  }).join('')+'</div>';
 }
 
+/* os avisos do topo, do último mês com contagem e dos dois motéis */
+function oQueFazer(){
+ var T=Soberano.tema,EQ=Soberano.Portal.equipe,k=meses().pop();if(!k)return null;
+ var itens={},motel={},n=0,ult=datas().pop();
+ datas().filter(function(d){return d.slice(0,7)===k;}).forEach(function(d){DADOS[d].filter(conferido).forEach(function(x){
+  n++;var f=x.sis-x.pdv;if(f===0)return;var v=Math.abs(f)*x.vlr;motel[x.motel]=(motel[x.motel]||0)+v;
+  if(f>0){var o=itens[x.item]||(itens[x.item]={n:x.item,q:0,v:0});o.q+=f;o.v+=f*x.vlr;}});});
+ var data=dl(ult).slice(0,5),m=Object.keys(motel).sort(function(a,b){return motel[b]-motel[a];})[0];
+ if(!n)return [EQ?['Falta conferir','PDV e Sismotel de '+T.mes(k),'Sem os dois números não dá para saber se faltou.']:['Em andamento','Conferência de '+T.mes(k),'O resultado aparece quando ela terminar.']];
+ if(!m)return [['Tudo bateu','Nenhuma diferença em '+T.mes(k),'PDV e Sismotel iguais nos '+n+' lançamentos conferidos.'],EQ?['Próximo passo','Fazer a próxima contagem','A última é de '+data+'.']:['Última contagem',data,'Os dois motéis entram na mesma conferência.']];
+ var pior=Object.keys(itens).map(function(i){return itens[i];}).sort(function(a,b){return b.v-a.v;})[0];
+ return [pior?[EQ?'Conte primeiro':'O que mais faltou',pior.n,(EQ?'Foi o que mais faltou em ':'Em ')+T.mes(k)+': '+qt(pior.q)+' un., '+T.reais(pior.v)+'.']:null,
+  [EQ?'Olhe de perto':'Motel com mais diferença',m,(EQ?'Tem mais diferença em ':'Em ')+T.mes(k)+': '+T.reais(motel[m])+', somando faltas e sobras.']];
+}
 /* leitura: a copia das 5h no banco; o botao Atualizar vai ao Google */
 var ocupado=false;
 async function ler(aoVivo){
@@ -246,7 +264,8 @@ async function ler(aoVivo){
    r.dados[d]=MOTEIS.reduce(function(o,m){return o.concat(r.dados[d].filter(function(x){return x.motel===m.nome;}));},[]);});
   DADOS=r.dados;if(meses().join()!==antes&&st.mes!=='ALL')st.mes=null;
   render();
-  $('#live').textContent=Soberano.planilha.carimbo()+(r.avisos.length?'. '+r.avisos.join(' '):'');
+  Soberano.tema.avisos(oQueFazer());
+  $('#live').textContent=Soberano.planilha.carimbo()+(r.avisos.length&&Soberano.Portal.equipe?'. '+r.avisos.join(' '):'');
  }catch(e){console.error(e);$('#live').textContent='Não consegui ler a planilha: '+e.message+(datas().length?' Mostrando a última leitura que funcionou.':'');}
  finally{ocupado=false;$('#reload').disabled=false;}
 }

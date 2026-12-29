@@ -119,6 +119,8 @@ tfoot td { font-weight: 650; border-bottom: 0; }
 }
 @media (max-width: 480px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </head>
 <body>
 <div class="wrap">
@@ -189,7 +191,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   <section class="card" aria-labelledby="h-notas">
     <div class="card-head"><h2 id="h-notas">Como ler</h2></div>
     <ul class="notes" id="notas"></ul>
-    <p class="sub">Fonte: planilhas DI_PIETRA_&amp;_PALETITAS (uma por ano, uma aba por mês). Os dados são copiados da planilha todo dia, às 5h, e lidos na hora quando você clica em "Atualizar agora".</p>
+    <p class="sub">Fonte: planilhas DI_PIETRA_&amp;_PALETITAS (uma por ano, uma aba por mês). Os dados são copiados da planilha todo dia, às 5h<span class="so-equipe">, e lidos na hora quando você clica em "Atualizar agora"</span>.</p>
   </section>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -198,11 +200,13 @@ tfoot td { font-weight: 650; border-bottom: 0; }
 <!-- O portal vem primeiro: e ele quem manda a pessoa para o login. A leitura
      normal vem da copia das 5h no banco; so o botao Atualizar vai ao Google. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js?v=2"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <script>Soberano.planilha.doPortal('portal-beach/vendas-di-pietra-paletitas');</script>
 <script src="vendas-leitura.js"></script>
+<script src="../../_shared/components/tema.js"></script>
+<script>Soberano.tema.vestir('pietra');</script>
 <script>
 /* Pagina do artefato do claude.ai (29/12/2026), com uma troca so: a leitura
    (vendas-leitura.js). Com mais de um ano na planilha, o mes leva o ano. */
@@ -537,6 +541,17 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   window.addEventListener('scroll', function () { tip.style.display = 'none'; }, true);
 
   // ---------- leitura: a copia das 5h no banco; o botao vai ao Google ----------
+  /* os avisos do topo: a paletita que mais e a que menos saiu no último mês */
+  function oQueFazer() {
+    var T = Soberano.tema, k = MESES[MESES.length - 1];
+    var l = ROWS.filter(function (r) { return r.m === k && r.g !== 'Di Pietra'; }).sort(function (a, b) { return b.u - a.u; });
+    if (l.length < 2) return null;
+    var mais = l[0], menos = l[l.length - 1];
+    return [
+      ['Não deixe faltar', T.nome(mais.p), 'É a paletita mais vendida de ' + T.mes(k) + ': ' + fmtN(mais.u) + ' unidades.'],
+      ['Dê destaque na vitrine', T.nome(menos.p), menos.u ? 'É a que menos saiu em ' + T.mes(k) + ': só ' + fmtN(menos.u) + (menos.u === 1 ? ' unidade.' : ' unidades.') : 'Não vendeu nenhuma em ' + T.mes(k) + '.']
+    ];
+  }
   var ocupado = false;
   async function carregar(aoVivo) {
     if (ocupado) return;
@@ -546,7 +561,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
       if (aoVivo) Soberano.planilha.aoVivoUmaVez();
       var r = await Soberano.vendasDiPietra.carregar();
       if (!r.linhas.length) throw new Error('a planilha não tem vendas lançadas.');
-      setData(r.linhas); fillMes(); renderAll();
+      setData(r.linhas); fillMes(); renderAll(); Soberano.tema.avisos(oQueFazer());
       $('live').textContent = Soberano.planilha.carimbo();
     } catch (e) {
       console.error(e);

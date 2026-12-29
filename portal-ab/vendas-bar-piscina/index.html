@@ -74,6 +74,8 @@
   .busca-limpar { position:absolute; right:4px; border:0; background:none; cursor:pointer; font-size:1.1rem; line-height:1; color:var(--texto-suave); padding:2px 6px; }
   .busca-limpar:hover { color:var(--cor-falta); }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../_shared/components/tema.css">
 </head>
 <body class="sb-painel painel-vendas-portal-ab">
 <div id="topo"></div>
@@ -85,13 +87,14 @@
 <script src="../../_shared/lib/formatacao.js"></script>
 <!-- O portal vem primeiro: e ele quem manda a pessoa para o login. -->
 <script src="../../_shared/lib/config-portal.js"></script>
-<script src="../../_shared/lib/portal-banco.js"></script>
+<script src="../../_shared/lib/portal-banco.js?v=4"></script>
 <script src="../../_shared/lib/leitura-planilha.js"></script>
 <script src="../../_shared/lib/config-dados.js"></script>
 <!-- A leitura normal vem da copia que o PortalCopia.gs guarda de
      madrugada no banco. So o botao Atualizar vai ao Google. -->
 <script>Soberano.planilha.doPortal('portal-ab/vendas-bar-piscina');</script>
 <script src="vendas-ab-leitura.js"></script>
+<script src="../../_shared/components/tema.js"></script>
 <script src="../../_shared/components/ajuda.js"></script>
 <script src="../../_shared/components/header-painel.js"></script>
 <script src="../../_shared/components/filtro-topo.js"></script>
@@ -426,7 +429,19 @@
   }
 
   // ---------------- Desenho ----------------
+  Soberano.tema.vestir('bar');
+  /* os avisos do topo, do mês escolhido: o produto que mais fatura e a família que
+     mais caiu contra o mesmo mês do ano passado */
+  function oQueFazer() {
+    var T = S.tema, p = V.produtosDoMes(D, st.i).porValor[0], mv = V.movimento(D, st.i, 1), c = mv && mv.cairam[0];
+    return [
+      p && p.valor > 0 ? ['Continue oferecendo', T.nome(p.nome), 'É o que mais fatura em ' + D.meses[st.i] + ': ' + rs(p.valor) + ', ' + un(p.qtde)] : null,
+      c && c.dif < 0 ? ['Recupere as vendas', T.nome(c.nome), 'Caiu ' + rs(-c.dif) + ' contra ' + mv.mesAnterior + '.'] : null
+    ];
+  }
+
   function desenhar() {
+    Soberano.tema.avisos(oQueFazer());
     var i = st.i;
     var a = V.alvo(D, st.familia === TODAS ? null : st.familia, st.produto === TODOS ? null : st.produto);
     var filtrado = a.tipo !== 'total';
@@ -471,7 +486,7 @@
       l1.appendChild(S.secao({ titulo: 'Quem carrega o bar',
         ajuda: 'Os três produtos de maior faturamento no mês.', conteudo: blocoPodio(p) }));
       corpo.appendChild(l1);
-      corpo.appendChild(S.secao({ titulo: 'Pontos de atenção',
+      if (S.Portal.equipe) corpo.appendChild(S.secao({ titulo: 'Pontos de atenção',   // para corrigir: só a equipe
         ajuda: 'Dias em que o valor por item ficou abaixo de 40% ou acima de 2,5 vezes a média do mês.',
         conteudo: blocoAtencao(i) }));
     }
