@@ -1,9 +1,11 @@
 /* ==========================================================================
    Soberano.consumo: leitura das planilhas de Consumo do Portal Beach e regras
    de cálculo, portadas SEM mudança do painel aprovado no claude.ai:
-     2026_CONSUMO_CAFE_&_CONFEITARIA · 2026_CONSUMO_COZINHA (uma aba por mês)
-     2026_BUFFET_PORTAL_BEACH (proteínas somadas à Cozinha)
-     2026_CONSUMO_3_CORACOES.xlsx (setor próprio; PAX do café da manhã)
+     CONSUMO_CAFE_&_CONFEITARIA · CONSUMO_COZINHA (uma aba por mês)
+     BUFFET_PORTAL_BEACH (proteínas somadas à Cozinha)
+     CONSUMO_3_CORACOES.xlsx (setor próprio; PAX do café da manhã)
+   Cada uma tem um arquivo por ano (2026_…, 2027_…): o ano vem do nome do arquivo, e no
+   Buffet, da data do lançamento. A chave do mês é 'Jan' em 2026 e 'Jan/27' nos outros anos.
    Regras: custo = quantidade × valor da última compra do mês; ABC 80/15/5;
    Café por pessoa = (Café & Confeitaria + 3 Corações) ÷ PAX da 3 Corações
    (ou do Café, se em branco); Cozinha por pessoa = (Cozinha + Buffet) ÷ (PAX + funcionários);
@@ -19,7 +21,14 @@
   var MONTHS = [['JANEIRO', 'Jan', 'Janeiro', 1], ['FEVEREIRO', 'Fev', 'Fevereiro', 2], ['MARCO', 'Mar', 'Março', 3], ['ABRIL', 'Abr', 'Abril', 4], ['MAIO', 'Mai', 'Maio', 5], ['JUNHO', 'Jun', 'Junho', 6],
     ['JULHO', 'Jul', 'Julho', 7], ['AGOSTO', 'Ago', 'Agosto', 8], ['SETEMBRO', 'Set', 'Setembro', 9], ['OUTUBRO', 'Out', 'Outubro', 10], ['NOVEMBRO', 'Nov', 'Novembro', 11], ['DEZEMBRO', 'Dez', 'Dezembro', 12]];
   var MBYSHEET = {}, MBYKEY = {};
-  MONTHS.forEach(function (m) { MBYSHEET[m[0]] = m; MBYKEY[m[1]] = m; });
+  /* MBYKEY[chave] = [aba, chave, nome na tela, mês, ano, ordem]. YEAR é o primeiro ano, o que fica sem ano no nome. */
+  MONTHS.forEach(function (m) { MBYSHEET[m[0]] = m; });
+  function chaveMes(ano, mes) {
+    var m = MONTHS[mes - 1], suf = ano === YEAR ? '' : '/' + String(ano).slice(2), k = m[1] + suf;
+    if (!MBYKEY[k]) MBYKEY[k] = [m[0], k, m[2] + suf, mes, ano, ano * 12 + mes];
+    return k;
+  }
+  MONTHS.forEach(function (m) { chaveMes(YEAR, m[3]); });
   var BUFG = 'PROTEÍNAS (BUFFET)';
   var PROD = ['Café em pó', 'Café com leite', 'Cappuccino', 'Chocolate quente'];
   var SETOR = { CAFE: 'Café & Confeitaria', COZ: 'Cozinha', COR: '3 Corações' };
@@ -50,7 +59,7 @@
   function un(u) { return UN[u] || String(u).toLowerCase(); }
 
   /* ---------- Café & Confeitaria e Cozinha ---------- */
-  function parseBook(abas, sector) {
+  function parseBook(abas, sector, ano) {
     var out = {};
     Object.keys(abas).forEach(function (nm) {
       var def = MBYSHEET[norm(nm)]; if (!def) return;
@@ -77,7 +86,7 @@
         var czd = []; for (var q2 = 0; q2 < 31; q2++) { var rr2 = rows[4 + q2]; czd.push(qc >= 0 && rr2 ? Math.round(nv(rr2[qc])) : 0); }
         if (a1 >= 0 && a4 >= 0) cz = { d: czd, pax: Math.round(nv(rows[1][a1])), func: a2 >= 0 ? Math.round(nv(rows[1][a2])) : 0, custo: a3 >= 0 ? nv(rows[1][a3]) : 0, cpp: nv(rows[1][a4]) };
       }
-      out[def[1]] = { items: items, pax: pax, any: any, cz: cz };
+      out[chaveMes(ano || YEAR, def[3])] = { items: items, pax: pax, any: any, cz: cz };
     });
     return out;
   }
@@ -97,9 +106,19 @@
     function achar(re, padrao) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return padrao; }
     return { data: achar(/^DATA$/, 0), nome: achar(/^PROTEINA$/, 3), liq: achar(/^PESO LIQUIDO$/, 7), preco: achar(/^VLR\.? ULT\.? COMPRA/, 13), custo: achar(/^CUSTO TOTAL DA PROTEINA/, 15) };
   }
-  function parseBuf(abas, avisos) {
+  /* Aceita uma planilha ou a lista delas (uma por ano). */
+  function parseBuf(livros, avisos) {
+    var map = {}, order = [];
+    (Array.isArray(livros) ? livros : [livros]).forEach(function (abas) { lerBuf(abas, avisos, map, order); });
+    return order.map(function (key) {
+      var o = map[key];
+      Object.keys(o.m).forEach(function (k) { o.m[k].p = o.q[k] > 0 ? o.c[k] / o.q[k] : 0; });
+      return { n: o.n, u: 'KG', g: BUFG, p: o.p, m: o.m };
+    });
+  }
+  function lerBuf(abas, avisos, map, order) {
     var nm = Object.keys(abas).filter(function (n) { return norm(n) === 'BUFFET'; })[0] || Object.keys(abas)[0];
-    var rows = abas[nm] || [], cur = null, map = {}, order = [], c = colunasBuffet(rows[0]);
+    var rows = abas[nm] || [], cur = null, c = colunasBuffet(rows[0]);
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i]; if (!r) continue;
       var dt = dataBuffet(r[c.data]);
@@ -108,22 +127,29 @@
       var nome = r[c.nome];
       if (!cur || typeof nome !== 'string' || !nome.trim()) continue;
       var liq = nv(r[c.liq]), custo = nv(r[c.custo]); if (liq <= 0 && custo <= 0) continue;
-      var def = MONTHS.filter(function (x) { return x[3] === cur.m; })[0]; if (!def) continue;
+      var mk = chaveMes(cur.y, cur.m);
       var nmc = nome.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), key = norm(nmc), o = map[key];
       if (!o) { o = map[key] = { n: nmc.toUpperCase(), u: 'KG', g: BUFG, p: 0, m: {}, c: {}, q: {} }; order.push(key); }
-      var mm = o.m[def[1]] || (o.m[def[1]] = { d: zeros(), p: 0 });
-      o.c[def[1]] = (o.c[def[1]] || 0) + custo; o.q[def[1]] = (o.q[def[1]] || 0) + liq; mm.d[cur.d - 1] += liq;
+      var mm = o.m[mk] || (o.m[mk] = { d: zeros(), p: 0 });
+      o.c[mk] = (o.c[mk] || 0) + custo; o.q[mk] = (o.q[mk] || 0) + liq; mm.d[cur.d - 1] += liq;
       if (nv(r[c.preco]) > 0) o.p = nv(r[c.preco]);
     }
-    return order.map(function (key) {
-      var o = map[key];
-      Object.keys(o.m).forEach(function (k) { o.m[k].p = o.q[k] > 0 ? o.c[k] / o.q[k] : 0; });
-      return { n: o.n, u: 'KG', g: BUFG, p: o.p, m: o.m };
-    });
   }
 
   /* ---------- 3 Corações ---------- */
-  function parseCor(abas) {
+  /* Aceita uma planilha ou a lista [{ ano, abas }]. Só o último mês de todos pode estar em andamento. */
+  function parseCor(livros) {
+    var out = [];
+    (Array.isArray(livros) ? livros : [{ ano: YEAR, abas: livros }]).forEach(function (l) { out = out.concat(lerCor(l.abas, l.ano)); });
+    out.sort(function (a, b) { return MBYKEY[a.k][5] - MBYKEY[b.k][5]; });
+    if (out.length) {
+      var l = out[out.length - 1], a = 0;
+      l.d.forEach(function (r, j) { if (r[0] > 0 || r[5] > 0) a = j + 1; });
+      if (a > 0) { l.ate = a; l.parcial = a < l.dias; }
+    }
+    return out;
+  }
+  function lerCor(abas, ano) {
     var out = [];
     MONTHS.forEach(function (def) {
       var nm = Object.keys(abas).filter(function (n) { return norm(n) === def[0]; })[0]; if (!nm) return;
@@ -137,14 +163,9 @@
         if (a.some(function (v) { return v > 0; })) used = true; d.push(a);
       }
       var custo = nv(s[6]); if (custo <= 0 && !used) return;
-      var dias = new Date(YEAR, def[3], 0).getDate();
-      out.push({ k: def[1], nome: def[2], pax: nv(s[0]), kg: [nv(s[2]), nv(s[3]), nv(s[4]), nv(s[5])], preco: [nv(pc[2]), nv(pc[3]), nv(pc[4]), nv(pc[5])], custo: custo, d: d, dias: dias, ate: dias, parcial: false });
+      var dias = new Date(ano, def[3], 0).getDate(), k = chaveMes(ano, def[3]);
+      out.push({ k: k, nome: MBYKEY[k][2], pax: nv(s[0]), kg: [nv(s[2]), nv(s[3]), nv(s[4]), nv(s[5])], preco: [nv(pc[2]), nv(pc[3]), nv(pc[4]), nv(pc[5])], custo: custo, d: d, dias: dias, ate: dias, parcial: false });
     });
-    if (out.length) {
-      var l = out[out.length - 1], a = 0;
-      l.d.forEach(function (r, j) { if (r[0] > 0 || r[5] > 0) a = j + 1; });
-      if (a > 0) { l.ate = a; l.parcial = a < l.dias; }
-    }
     return out;
   }
 
@@ -152,10 +173,10 @@
   function buildData(bc, bz, bl) {
     var books = { CAFE: bc, COZ: bz }, ks = {};
     ['CAFE', 'COZ'].forEach(function (s) { Object.keys(books[s]).forEach(function (k) { if (books[s][k].any) ks[k] = true; }); });
-    var keys = Object.keys(ks).sort(function (a, b) { return MBYKEY[a][3] - MBYKEY[b][3]; });
+    var keys = Object.keys(ks).sort(function (a, b) { return MBYKEY[a][5] - MBYKEY[b][5]; });
     if (!keys.length) throw new Error('As planilhas de Café e Cozinha não têm lançamentos.');
     var meses = keys.map(function (k, i) {
-      var dias = new Date(YEAR, MBYKEY[k][3], 0).getDate(), ate = dias;
+      var dias = new Date(MBYKEY[k][4], MBYKEY[k][3], 0).getDate(), ate = dias;
       if (i === keys.length - 1) {
         ate = 0;
         ['CAFE', 'COZ'].forEach(function (s) {
@@ -163,7 +184,7 @@
           b.items.forEach(function (it) { for (var j = 30; j >= 0; j--) if (it.d[j] > 0) { if (j + 1 > ate) ate = j + 1; break; } });
         });
       }
-      return { k: k, nome: MBYKEY[k][2], dias: dias, ate: ate, parcial: ate < dias };
+      return { k: k, nome: MBYKEY[k][2], ano: MBYKEY[k][4], dias: dias, ate: ate, parcial: ate < dias };
     });
     var setores = {}, cad = {};
     ['CAFE', 'COZ'].forEach(function (s) {
@@ -258,25 +279,30 @@
     return M;
   }
 
+  /** Separa os arquivos da fonte por planilha e já junta os anos de Café e Cozinha. */
+  function juntar(arquivos) {
+    var g = { cafe: null, coz: null, buf: [], cor: [] };
+    arquivos.forEach(function (a) {
+      var n = norm(a.nome), mt = /^(\d{4})_/.exec(n), ano = mt ? +mt[1] : YEAR;
+      if (n.indexOf('BUFFET') >= 0) g.buf.push(a.abas);
+      else if (n.indexOf('3_CORACOES') >= 0) g.cor.push({ ano: ano, abas: a.abas });
+      else if (n.indexOf('CAFE') >= 0) g.cafe = Object.assign(g.cafe || {}, parseBook(a.abas, 'CAFE', ano));
+      else if (n.indexOf('COZINHA') >= 0) g.coz = Object.assign(g.coz || {}, parseBook(a.abas, 'COZ', ano));
+    });
+    if (!g.cafe || !g.coz) throw new Error('Não encontrei as planilhas de Café & Confeitaria e Cozinha.');
+    return g;
+  }
+
   async function carregar() {
     var r = await S.planilha.lerFonte('consumo');
-    var cafe = null, coz = null, buf = null, cor = null;
-    r.arquivos.forEach(function (a) {
-      var n = norm(a.nome);
-      if (n.indexOf('BUFFET') >= 0) buf = a.abas;
-      else if (n.indexOf('3_CORACOES') >= 0) cor = a.abas;
-      else if (n.indexOf('CAFE') >= 0) cafe = a.abas;
-      else if (n.indexOf('COZINHA') >= 0) coz = a.abas;
-    });
-    if (!cafe || !coz) throw new Error('Não encontrei as planilhas de Café & Confeitaria e Cozinha.');
-    var avisos = [];
-    var D = buildData(parseBook(cafe, 'CAFE'), parseBook(coz, 'COZ'), buf ? parseBuf(buf, avisos) : []);
-    var m = modelo(D, cor ? parseCor(cor) : []);
+    var g = juntar(r.arquivos), avisos = [];
+    var D = buildData(g.cafe, g.coz, parseBuf(g.buf, avisos));
+    var m = modelo(D, parseCor(g.cor));
     m.lidoEm = r.lidoEm;
     m.avisosLeitura = avisos;
     return m;
   }
 
   S.consumo = { carregar: carregar, title: title, grp: grp, un: un, BUFG: BUFG, PROD: PROD, SETOR: SETOR, MBYKEY: MBYKEY, YEAR: YEAR,
-    _parseBook: parseBook, _parseBuf: parseBuf, _parseCor: parseCor, _buildData: buildData, _modelo: modelo };
+    _juntar: juntar, _parseBook: parseBook, _parseBuf: parseBuf, _parseCor: parseCor, _buildData: buildData, _modelo: modelo };
 })(window.Soberano = window.Soberano || {});

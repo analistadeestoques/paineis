@@ -38,7 +38,7 @@
            'O mês vai do dia 29 do mês anterior ao dia 28.\n' +
            'O valor unitário é sempre o da planilha mais recente, aplicado a todos os meses.\n' +
            'Produtos com nomes diferentes são somados pela lista de equivalências.\n' +
-           'Fonte: pasta 2026_CONFERENCIAS_PDVs no Google Drive.',
+           'Fonte: pastas de conferências dos PDVs de 2026 e 2027 no Google Drive.',
     onAtualizar: carregar
   }));
 

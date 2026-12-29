@@ -366,10 +366,8 @@ svg .f-buf { fill: var(--s-buf); }
     BUF: { nome: 'Buffet', curto: 'Buffet', k: 'buf' },
     COZ: { nome: 'Cozinha', curto: 'Cozinha', k: 'coz' }
   };
-  var YEAR = 2026;
-  var MONTHS = [['JANEIRO','Jan','Janeiro',1],['FEVEREIRO','Fev','Fevereiro',2],['MARCO','Mar','Março',3],['ABRIL','Abr','Abril',4],['MAIO','Mai','Maio',5],['JUNHO','Jun','Junho',6],['JULHO','Jul','Julho',7],['AGOSTO','Ago','Agosto',8],['SETEMBRO','Set','Setembro',9],['OUTUBRO','Out','Outubro',10],['NOVEMBRO','Nov','Novembro',11],['DEZEMBRO','Dez','Dezembro',12]];
-  var MBYSHEET = {}, MBYKEY = {};
-  MONTHS.forEach(function (m) { MBYSHEET[m[0]] = m; MBYKEY[m[1]] = m; });
+  // Os meses de todos os anos lidos: [aba, chave, nome, mês, ano, ordem]. Ver consumo-leitura.js.
+  var MBYKEY = window.Soberano.consumo.MBYKEY;
   function mnum(k) { return String(MBYKEY[k][3]).padStart(2, '0'); }
   // Data do retrato embutido, tirada dos próprios dados: o texto nunca mente, mesmo se o
   // retrato for trocado. SEMLIVE marca que a leitura do Drive já falhou nesta sessão.
@@ -489,13 +487,15 @@ svg .f-buf { fill: var(--s-buf); }
   // quanto do custo por pessoa da Cozinha vem do Buffet.
   function bufVal(M) { var n = 0, dn = 0; M.forEach(function (k) { var c = D.cz && D.cz[k]; if (c && c.pax > 0) { n += bufCost(k); dn += c.pax + c.func; } }); return dn > 0 ? n / dn : 0; }
   function closedList() { var c = MESK.filter(function (k) { return !MI[k].parcial; }); return c.length ? c : MESK.slice(); }
+  // "Ano todo" é o ano do último mês fechado: com 2027 na lista, 2026 não entra na soma.
+  function anoFechado() { var c = closedList(), a = MI[c[c.length - 1]].ano; return c.filter(function (k) { return MI[k].ano === a; }); }
   function lastClosed() { var c = closedList(); return c[c.length - 1]; }
-  function rangeLabel() { var c = closedList(); return c.length > 1 ? c[0] + '–' + c[c.length - 1] : c[0]; }
-  function rangeLower() { var c = closedList(); return c.length > 1 ? MI[c[0]].nome.toLowerCase() + ' a ' + MI[c[c.length - 1]].nome.toLowerCase() : MI[c[0]].nome.toLowerCase(); }
+  function rangeLabel() { var c = anoFechado(); return c.length > 1 ? c[0] + '–' + c[c.length - 1] : c[0]; }
+  function rangeLower() { var c = anoFechado(); return c.length > 1 ? MI[c[0]].nome.toLowerCase() + ' a ' + MI[c[c.length - 1]].nome.toLowerCase() : MI[c[0]].nome.toLowerCase(); }
   function rangeLong() { var r = rangeLower(); return r.charAt(0).toUpperCase() + r.slice(1); }
   function ensureState() {
     if (!faixa() && !MI[st.mes]) st.mes = lastClosed();
-    if (st.mes === 'ACUM' && closedList().length < 2) st.mes = lastClosed();
+    if (st.mes === 'ACUM' && anoFechado().length < 2) st.mes = lastClosed();
     if (st.mes === 'ULT3' && MESK.length < 2) st.mes = lastClosed();
     var okS = (st.setor === 'ALL' || st.setor === 'COR') ? ['CAFE', 'COZ'] : [st.setor];
     if (!byKey[st.item] || okS.indexOf(byKey[st.item].s) < 0) {
@@ -507,7 +507,7 @@ svg .f-buf { fill: var(--s-buf); }
 
   function ativos() { return st.setor === 'ALL' ? ['CAFE', 'COZ'] : [st.setor]; }
   function mesesSel() {
-    if (st.mes === 'ACUM') return closedList();
+    if (st.mes === 'ACUM') return anoFechado();
     if (st.mes === 'ULT3') return MESK.slice(Math.max(0, MESK.length - 3));
     return [st.mes];
   }
@@ -898,8 +898,8 @@ svg .f-buf { fill: var(--s-buf); }
     var bi = ITEMS.filter(function (i) { return i.s === 'COZ' && i.g === BUFG; });
     if (bi.length) {
       var f = null, l = null;
-      bi.forEach(function (i) { MESK.forEach(function (k) { i.m[k].d.forEach(function (v, j) { if (v > 0) { var o = MBYKEY[k][3] * 100 + j + 1; if (f === null || o < f) f = o; if (l === null || o > l) l = o; } }); }); });
-      var fm = function (o) { return two(o % 100) + '/' + two(Math.floor(o / 100)); };
+      bi.forEach(function (i) { MESK.forEach(function (k) { i.m[k].d.forEach(function (v, j) { if (v > 0) { var o = MBYKEY[k][5] * 100 + j + 1; if (f === null || o < f) f = o; if (l === null || o > l) l = o; } }); }); });
+      var fm = function (o) { return two(o % 100) + '/' + two((Math.floor(o / 100) - 1) % 12 + 1); };
       N.push(['info', 'Buffet somado à Cozinha', 'As proteínas do Buffet (de ' + fm(f) + ' a ' + fm(l) + ') entram no custo e nos itens da Cozinha, no grupo Proteínas (Buffet). Meses e dias antes de ' + fm(f) + ' não têm Buffet.']);
       var sp = bi.filter(function (i) { return MESK.some(function (k) { return i.m[k].q > 0 && i.m[k].p <= 0; }); });
       if (sp.length) N.push(['warn', 'Buffet sem valor de compra', 'Estes itens têm peso lançado e valor de compra zerado, então o custo deles está em R$ 0: ' + sp.map(function (i) { var q = MESK.reduce(function (a, k) { return a + (i.m[k].p <= 0 ? i.m[k].q : 0); }, 0); return i.nome + ' (' + nf1.format(q) + ' kg)'; }).join(', ') + '.']);
@@ -907,10 +907,10 @@ svg .f-buf { fill: var(--s-buf); }
       if (mg.length) N.push(['info', 'Itens unificados com o Buffet', mg.map(function (i) { return i.nome; }).join(', ') + ': os lançamentos da Cozinha e do Buffet estão somados em um só item.']);
     }
     if (BUFFAIL) N.push(['warn', 'Buffet sem a leitura de agora', 'Não consegui ler a planilha do Buffet nesta atualização (' + BUFFAIL + '). A Cozinha está somando só o Buffet da última leitura que deu certo, então os meses mais recentes aparecem mais baratos do que são. Use "Atualizar agora" para tentar de novo.']);
-    N.push(['info', 'Só 2026', 'O painel lê as planilhas de 2026 de Café e Cozinha. Os arquivos de 2027 ainda não têm lançamentos e não entram.']);
+    var anos = MES.map(function (m) { return m.ano; }).filter(function (a, i, l) { return l.indexOf(a) === i; }).join(' e ');
+    N.push(['info', 'Anos no painel', 'O painel mostra os lançamentos de ' + anos + '. Um ano novo entra sozinho quando a planilha dele tiver lançamentos.']);
     N.push(['info', 'Custo pelo último preço', 'O custo de cada item usa o valor da última compra registrado em cada mês, como nas planilhas.']);
     N = N.filter(function (n) { if (st.setor === 'CAFE') return !/^(Buffet|Itens unificados)/.test(n[1]); if (st.setor === 'COZ' || st.setor === 'BUF') return n[1] !== 'PAX em branco'; return true; });
-    N.forEach(function (n) { if (n[1] === 'Só 2026') n[2] = 'O painel lê as planilhas de 2026 de ' + (st.setor === 'CAFE' ? 'Café da manhã' : st.setor === 'COZ' ? 'Cozinha' : 'Café e Cozinha') + '. Os arquivos de 2027 ainda não têm lançamentos e não entram.'; });
     $('#notes').innerHTML = N.map(function (n) {
       return '<li><span class="ic ' + n[0] + '">' + (n[0] === 'warn' ? IC_WARN : IC_INFO) + '</span><span><b>' + n[1] + '.</b> ' + n[2] + '</span></li>';
     }).join('');
@@ -965,7 +965,7 @@ svg .f-buf { fill: var(--s-buf); }
         '<table style="margin-top:14px"><thead><tr><th>#</th><th>Setor</th><th>Item (classe A)</th><th class="num">Preço</th><th class="num">Quantidade</th><th class="num">Custo</th><th class="num">% do custo</th><th class="num">Acumulado</th></tr></thead><tbody>' +
         l.filter(function (x) { return x.cl === 'A'; }).slice(0, abcAll ? 60 : 10).map(function (x, n) { var p = x.q > 0 ? x.c / x.q : x.i.p; return '<tr><td>' + (n + 1) + '</td><td>' + sw(x.i.s) + '</td><td>' + esc(x.i.nome) + '</td><td class="num">' + brl2(p) + '/' + un(x.i.u) + '</td><td class="num">' + nf1.format(x.q) + ' ' + un(x.i.u) + '</td><td class="num">' + brl0(x.c) + '</td><td class="num">' + pc(x.pct) + '</td><td class="num">' + pc(x.acc) + '</td></tr>'; }).join('') + '</tbody></table>';
     } else if (lowTab === 'UP') {
-      var cl = closedList(), kb = st.mes === 'ACUM' ? cl[cl.length - 1] : st.mes, ib = MESK.indexOf(kb), ka = ib > 0 ? MESK[ib - 1] : null;
+      var cl = anoFechado(), kb = st.mes === 'ACUM' ? cl[cl.length - 1] : st.mes, ib = MESK.indexOf(kb), ka = ib > 0 ? MESK[ib - 1] : null;
       if (!ka) { sub = setorNome() + '.'; h = '<p class="sub">Não há mês anterior para comparar.</p>'; }
       else {
         var ab = MI[kb].ate, aa = MI[ka].ate, r = [];
@@ -1324,16 +1324,17 @@ svg .f-buf { fill: var(--s-buf); }
     h += '<button type="button" data-v="' + last + '">Este mês</button>';
     if (prev) h += '<button type="button" data-v="' + prev + '">Mês passado</button>';
     if (MESK.length > 2) h += '<button type="button" data-v="ULT3">Últimos 3 meses</button>';
-    if (closedList().length > 1) h += '<button type="button" data-v="ACUM">Ano todo</button>';
+    if (anoFechado().length > 1) h += '<button type="button" data-v="ACUM">Ano todo</button>';
     $('#f-mes').innerHTML = h;
     var sel = $('#f-mes-sel');
-    if (sel) sel.innerHTML = '<option value="">Escolher um mês…</option>' + MESK.map(function (k) { return '<option value="' + k + '">' + MI[k].nome + ' de ' + YEAR + (MI[k].parcial ? ' (1–' + MI[k].ate + ')' : '') + '</option>'; }).join('');
+    if (sel) sel.innerHTML = '<option value="">Escolher um mês…</option>' + MESK.map(function (k) { return '<option value="' + k + '">' + mesAno(k) + (MI[k].parcial ? ' (1–' + MI[k].ate + ')' : '') + '</option>'; }).join('');
   }
   function two(n) { return String(n).padStart(2, '0'); }
+  function mesAno(k) { return MI[k].nome.replace(/\/\d+$/, '') + ' de ' + MI[k].ano; }
   function renderMeta() {
     var last = MESK[MESK.length - 1];
-    $('#meta').textContent = 'Lançamentos até ' + two(MI[last].ate) + '/' + mnum(last) + '/' + YEAR;
-    $('#subtitle').textContent = 'Café da manhã e Cozinha · ' + MI[MESK[0]].nome.toLowerCase() + ' a ' + MI[last].nome.toLowerCase() + ' de ' + YEAR;
+    $('#meta').textContent = 'Lançamentos até ' + two(MI[last].ate) + '/' + mnum(last) + '/' + MI[last].ano;
+    $('#subtitle').textContent = 'Café da manhã e Cozinha · ' + (MI[MESK[0]].ano === MI[last].ano ? MI[MESK[0]].nome : mesAno(MESK[0])).toLowerCase() + ' a ' + mesAno(last).toLowerCase();
     // O rodapé saiu do relatório: a hora da leitura continua no cabeçalho.
     var fs = $('#foot-src');
     if (fs) fs.textContent = src.mode === 'live'
@@ -1585,21 +1586,13 @@ svg .f-buf { fill: var(--s-buf); }
     var C = window.Soberano.consumo;
     var r = await lerFonte(aoVivo);
     if (!r) return null;
-    var cafe = null, coz = null, buf = null, cor = null;
-    r.arquivos.forEach(function (a) {
-      var n = norm(a.nome);
-      if (n.indexOf('BUFFET') >= 0) buf = a.abas;
-      else if (n.indexOf('3_CORACOES') >= 0) cor = a.abas;
-      else if (n.indexOf('CAFE') >= 0) cafe = a.abas;
-      else if (n.indexOf('COZINHA') >= 0) coz = a.abas;
-    });
-    if (!cafe || !coz) throw new Error('Nao encontrei as planilhas de Cafe & Confeitaria e Cozinha.');
+    var g = C._juntar(r.arquivos);
     var avisos = [];
     BUFFAIL = '';
     var bfi = [];
-    if (buf) { try { bfi = C._parseBuf(buf, avisos); } catch (e) { bfi = []; BUFFAIL = bufErr(e); } }
-    var D2 = C._buildData(C._parseBook(cafe, 'CAFE'), C._parseBook(coz, 'COZ'), bfi);
-    corSetData(cor ? C._parseCor(cor) : []);
+    if (g.buf.length) { try { bfi = C._parseBuf(g.buf, avisos); } catch (e) { bfi = []; BUFFAIL = bufErr(e); } }
+    var D2 = C._buildData(g.cafe, g.coz, bfi);
+    corSetData(C._parseCor(g.cor));
     return D2;
   }
   async function loadLive(aoVivo) {

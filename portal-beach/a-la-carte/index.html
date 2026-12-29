@@ -97,7 +97,7 @@
     ajuda: 'Rendimento = peso líquido ÷ peso bruto, somando os lotes (um lote grande pesa mais que um pequeno).\n' +
            'Faixas: bom a partir de 80%, atenção de 70% a 80%, ruim abaixo de 70%.\n' +
            'Perda = peso bruto − peso líquido (limpeza + degelo). Perda em R$ = peso perdido × valor da última compra.\n' +
-           'Fonte: planilha 2026_A_LA_CARTE_PORTAL_BEACH (a aba QTDE_A_PRODUZIR não é usada).',
+           'Fonte: planilhas A_LA_CARTE_PORTAL_BEACH, uma por ano (a aba QTDE_A_PRODUZIR não é usada).',
     onAtualizar: carregar
   }));
 
@@ -173,8 +173,11 @@
 
   async function carregar() {
     var d = await S.planilha.lerFonte('a-la-carte');
-    var abas = d.arquivos[0].abas, nomeAba = Object.keys(abas).filter(function (n) { return norm(n) === 'A_LA_CARTE'; })[0] || Object.keys(abas)[0];
-    LOTES = lerLotes(abas[nomeAba]);
+    // Um arquivo por ano: os lotes de todos entram juntos, e a data de cada um diz o mês.
+    LOTES = d.arquivos.reduce(function (todos, a) {
+      var nomeAba = Object.keys(a.abas).filter(function (n) { return norm(n) === 'A_LA_CARTE'; })[0] || Object.keys(a.abas)[0];
+      return todos.concat(lerLotes(a.abas[nomeAba] || []));
+    }, []);
     window.__lotes = LOTES; // para conferência
     desenhar();
   }
