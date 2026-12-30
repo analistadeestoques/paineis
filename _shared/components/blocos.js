@@ -1,7 +1,7 @@
 /* ==========================================================================
    Blocos que se repetem nos relatórios. Estilos: blocos.css.
 
-   Soberano.convite(estado, chave, titulo, texto, monta)
+   Soberano.convite(estado, chave, titulo, texto, monta, [texto do botão])
      Retângulo "Clique aqui para ver…" no lugar da seta. O conteúdo só é montado quando
      abre: monta() devolve o elemento. estado[chave] guarda se está aberto, para
      continuar aberto quando a tela é redesenhada.
@@ -12,11 +12,11 @@
   'use strict';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
 
-  S.convite = function (estado, chave, titulo, texto, monta) {
+  S.convite = function (estado, chave, titulo, texto, monta, botao) {
     var d = el('details', 'vd-cartao vd-tab vd-convite'), m = el('summary'), x = el('span', 'vd-convite-texto'), t = el('small'), b = el('span', 'vd-convite-botao'), corpo = null;
     x.append(el('b', '', titulo), t); m.append(x, b); d.append(m);
     function diz() {
-      t.textContent = d.open ? 'Clique aqui para fechar' : texto; b.textContent = d.open ? 'Fechar' : 'Ver tabela';
+      t.textContent = d.open ? 'Clique aqui para fechar' : texto; b.textContent = d.open ? 'Fechar' : botao || 'Ver tabela';
       if (d.open && !corpo) { corpo = el('div', 'vd-convite-corpo'); corpo.append(monta()); d.append(corpo); }
     }
     d.open = !!estado[chave]; diz();
