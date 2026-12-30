@@ -209,3 +209,85 @@ body.sb-portal { font-family: var(--fonte-titulo); }
   .estrela { top: 4px; left: auto; right: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .menu, .cx-previa img { transition: none; } .cx-elo:hover img { transform: none; } }
+
+/* ==========================================================================
+   Sugerir (29/12/2026): o botão do menu, a janela e a lista do administrador
+   ========================================================================== */
+.menu-botao { display: flex; align-items: center; gap: 11px; width: 100%; padding: 7px 10px; border: 0; border-radius: 9px;
+              background: none; color: inherit; font: inherit; font-weight: 500; line-height: 1.3; text-align: left; cursor: pointer; }
+.menu-botao[hidden] { display: none; }
+.menu-botao:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.conta { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 99px;
+         background: var(--lado-claro); color: var(--lado-fundo); font-style: normal; font-size: .78rem; font-weight: 800; }
+.conta[hidden] { display: none; }
+.lado-casas a .conta { display: inline-grid; margin-left: 8px; }
+.lado-casas a .conta[hidden] { display: none; }
+
+.sug-janela { width: min(440px, calc(100vw - 32px)); max-height: 92vh; border: 0; border-radius: 20px; padding: 22px 24px 24px;
+              color: var(--texto); background: #fff; box-shadow: 0 24px 60px rgba(14, 29, 55, .35); }
+.sug-janela::backdrop { background: rgba(14, 29, 55, .45); }
+.sug-janela header { display: flex; align-items: flex-start; gap: 12px; }
+.sug-janela h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
+.sug-janela header p { margin: 4px 0 0; color: var(--texto-suave); font-size: .93rem; }
+.sug-janela header button { margin-left: auto; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #EEF1F6;
+                            color: var(--texto-suave); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.sug-onde { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin: 14px 0 10px; padding: 6px 13px; min-height: 40px;
+            border-radius: 20px; background: #EEF1F6; font-size: .9rem; font-weight: 600; line-height: 1.25; }
+.sug-onde img { width: 30px; height: 30px; margin-left: -6px; object-fit: contain; }
+.sug-janela textarea { display: block; width: 100%; min-height: 104px; padding: 12px 14px; resize: vertical; font: inherit; color: inherit;
+                       border: 1.5px solid #B9C4D4; border-radius: 12px; }
+.sug-enviar { width: 100%; margin-top: 12px; padding: 13px; border: 0; border-radius: 12px; background: var(--cor-identidade); color: #fff;
+              font: inherit; font-weight: 700; cursor: pointer; }
+.sug-enviar:hover { background: var(--cor-destaque); }
+.sug-enviar:disabled { opacity: .6; cursor: default; }
+.sug-aviso { margin: 10px 0 0; font-size: .92rem; color: #A3260F; }
+.sug-aviso.certo { color: #0F5B3D; }
+#sug-minhas { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--borda); }
+#sug-minhas h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 700; }
+#sug-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sug-item { padding: 12px 14px; border-radius: 14px; background: #F6F8FB; overflow-wrap: anywhere; }
+.sug-item b { display: block; font-weight: 600; line-height: 1.35; }
+.sug-item small { color: var(--texto-suave); font-size: .84rem; }
+.sug-resposta { margin-top: 7px; font-size: .92rem; line-height: 1.5; }
+.sug-selo { display: inline-block; padding: 3px 11px; border-radius: 99px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.sug-selo.nova { background: #FFF1D2; color: #7A4B00; } .sug-selo.vou { background: #DCE9F8; color: #164677; }
+.sug-selo.feito { background: #D9F1E5; color: #0F5B3D; } .sug-selo.nao { background: #EBEDF1; color: #4A5465; }
+
+.sug-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sug-abas button, .sug-acoes button { font: inherit; font-weight: 600; padding: 7px 16px; border-radius: 99px; background: #fff; color: var(--cor-identidade); cursor: pointer; }
+.sug-abas button { border: 0; }
+.sug-abas button[aria-pressed="true"] { background: var(--cor-identidade); color: #fff; }
+.sug-cartoes { display: grid; gap: 14px; margin-top: 22px; max-width: 860px; }
+.sug-cartao { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-radius: 18px; background: #fff;
+              box-shadow: 0 1px 2px rgba(20, 24, 40, .07), 0 6px 18px rgba(20, 24, 40, .05); }
+.sug-pessoa { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 800; }
+.sug-cartao header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.sug-cartao header b { font-weight: 700; } .sug-cartao header small { color: var(--texto-suave); } .sug-cartao header .sug-selo { margin-left: auto; }
+.sug-cartao p { margin: 4px 0 0; font-size: 1.06rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.sug-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sug-acoes button, .sug-acoes input { border: 1.5px solid #B9C4D4; }
+.sug-acoes button:hover { border-color: var(--cor-identidade); background: #F3F6FB; }
+.sug-acoes button:disabled { opacity: .55; cursor: default; }
+.sug-acoes input { flex: 1 1 220px; min-width: 0; font: inherit; padding: 7px 16px; border-radius: 99px; }
+.sug-respondida { margin-top: 6px; color: var(--texto-suave); font-size: .95rem; }
+.sug-respondida button { font: inherit; border: 0; padding: 0; background: none; color: var(--cor-destaque); text-decoration: underline; cursor: pointer; }
+.sug-janela button:focus-visible, .sug-janela textarea:focus-visible, .sug-abas button:focus-visible, .sug-acoes button:focus-visible,
+.sug-acoes input:focus-visible, .sug-respondida button:focus-visible { outline: 3px solid color-mix(in srgb, var(--cor-destaque) 45%, transparent); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  /* No celular a janela sobe da parte de baixo da tela. */
+  .sug-janela { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; }
+  .sug-janela textarea { font-size: 16px; }   /* menor que isso, o iPhone dá zoom ao tocar */
+  .sug-cartao { grid-template-columns: minmax(0, 1fr); gap: 10px; } .sug-pessoa { display: none; }
+}
+@media (max-width: 900px) { .menu-botao { padding: 10px; } }
+
+/* "Ver como leitura": o aviso só existe enquanto a visão está ligada. */
+.como-leitura { position: fixed; right: 20px; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 12px;
+                max-width: calc(100vw - 24px); padding: 7px 7px 7px 18px; border-radius: 99px; background: var(--lado-fundo); color: #fff;
+                font-size: .92rem; font-weight: 500; line-height: 1.25; box-shadow: 0 8px 26px rgba(14, 29, 55, .35); }
+.como-leitura[hidden] { display: none; }
+.como-leitura button { flex: none; padding: 9px 16px; border: 0; border-radius: 99px; background: var(--lado-claro); color: var(--lado-fundo);
+                       font: inherit; font-weight: 700; cursor: pointer; }
+.como-leitura button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 560px) { .como-leitura { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; font-size: .86rem; } }

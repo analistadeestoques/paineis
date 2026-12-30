@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sugestões</title>
+<!-- Tela do administrador. Quem não for administrador não passa daqui: a
+     página manda de volta, e o banco recusa qualquer gravação. -->
+<!-- Mesma letra de títulos do portal; se o Google não responder, cai no Georgia. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../_shared/design-tokens/tokens.css?v=2">
+<link rel="stylesheet" href="../_shared/components/componentes.css">
+<link rel="stylesheet" href="portal.css?v=5">
+<link rel="stylesheet" href="admin.css?v=2">
+</head>
+<body class="sb-portal sb-painel">
+
+<!-- Mesma moldura da tela de relatórios: lateral azul e conteúdo claro. -->
+<div class="recepcao">
+  <aside class="lado">
+    <div class="lado-marca">
+      <div class="lado-marca-nome">Relatórios</div>
+      <div class="lado-marca-sub">Administração</div>
+    </div>
+    <nav class="lado-casas" aria-label="Páginas do portal">
+      <a href="relatorios.html">Os relatórios</a>
+      <a href="admin.html">Quem vê o quê</a>
+      <a href="sugestoes.html" aria-current="true">Sugestões <i class="conta" id="conta-novas" hidden></i></a>
+      <a href="./">Ver o portal</a>
+    </nav>
+    <div class="lado-pe">
+      <b id="nome-admin"></b>
+      <button type="button" class="sair" id="b-sair">sair</button>
+    </div>
+  </aside>
+
+  <main class="corpo">
+    <div class="corpo-topo">
+      <div>
+        <h1>Sugestões</h1>
+        <p class="corpo-sub">O que as pessoas gostariam de ver nos relatórios. A resposta aparece para quem pediu.</p>
+      </div>
+    </div>
+    <p class="recado" id="erro" role="status" hidden></p>
+    <p class="aviso-ok" id="ok" role="status" hidden></p>
+    <div class="sug-abas" id="abas" role="group" aria-label="Situação"></div>
+    <div class="sug-cartoes" id="lista"><p class="vazio">Carregando…</p></div>
+  </main>
+</div>
+
+<script src="../_shared/lib/config-portal.js"></script>
+<script src="../_shared/lib/portal-banco.js?v=5"></script>
+<script src="sugestoes-lista.js"></script>
+</body>
+</html>

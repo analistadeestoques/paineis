@@ -317,6 +317,9 @@
     try { eu = await P.meuCadastro(); } catch (e) { location.href = './'; return; }
     if (!eu || !eu.admin || eu.situacao !== 'ativo') { location.href = './'; return; }
     $('nome-admin').textContent = eu.nome;
+    P.pedir('/rest/v1/portal_sugestoes?select=id&situacao=eq.nova').then(function (l) {
+      $('conta-novas').textContent = (l || []).length; $('conta-novas').hidden = !(l || []).length;
+    }).catch(function () { /* o número é só um aviso */ });
     await carregar();
   }());
 }(window.Soberano = window.Soberano || {}));

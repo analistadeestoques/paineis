@@ -232,7 +232,7 @@
     return await meuCadastro();
   }
 
-  function sair() { grava(null); }
+  function sair() { grava(null); verComoLeitura(false); }
 
   /* A pessoa chegou pelo link do e-mail (confirmação ou nova senha). O
      Supabase devolve o passe depois do # do endereço, que nunca é enviado
@@ -338,6 +338,17 @@
     }
   }
 
+  /* "Ver como leitura", do menu do administrador. Só TIRA a parte de corrigir,
+     nunca dá. Mora na aba (sessionStorage): fechou a aba, voltou ao normal. */
+  var KLEITURA = 'portal-soberano-ver-como-leitura';
+  function verComoLeitura(ligar) {
+    try {
+      if (ligar === true) sessionStorage.setItem(KLEITURA, '1');
+      if (ligar === false) sessionStorage.removeItem(KLEITURA);
+      return sessionStorage.getItem(KLEITURA) === '1';
+    } catch (e) { return false; }
+  }
+
   /* Abre um painel: ou devolve os dados, ou manda a pessoa para a porta do
      portal (sem passe), ou avisa que ela não tem acesso àquele relatório. */
   async function abrirRelatorio(chave, caminhoDoPortal) {
@@ -347,8 +358,8 @@
     try {
       var dois = await Promise.all([dadosDoRelatorio(chave), souDaEquipe()]);
       d = dois[0];
-      S.Portal.equipe = dois[1];
-      document.documentElement.classList.toggle('leitura', !dois[1]);
+      S.Portal.equipe = dois[1] && !verComoLeitura();
+      document.documentElement.classList.toggle('leitura', !S.Portal.equipe);
     } catch (e) {
       if (e.semPasse) { location.href = porta; return null; }
       throw e;
@@ -371,7 +382,7 @@
   document.documentElement.classList.add('leitura');   // até o banco dizer o contrário
 
   S.Portal = {
-    equipe: false,
+    equipe: false, verComoLeitura: verComoLeitura,
     entrar: entrar, criarAcesso: criarAcesso, sair: sair, renovar: renovar,
     dadosDoRelatorio: dadosDoRelatorio, abrirRelatorio: abrirRelatorio,
     passeDoLink: passeDoLink, trocarSenha: trocarSenha, pedirNovaSenha: pedirNovaSenha,

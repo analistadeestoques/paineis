@@ -208,6 +208,7 @@
     });
     $('barra-titulo').textContent = r ? r.nome : 'Relatórios';
     document.title = r ? r.nome + ', ' + r.secao : 'Relatórios';
+    S.sugestoes.aberto = r ? { id: r.id, nome: r.nome, secao: r.secao, imagem: cara(r)[1][0] ? '../_shared/objetos/' + cara(r)[1][0] + '.webp' : '' } : null;
     menuAberto(false);
     if (r && agora && agora.dataset.chave === r.chave) return;
     /* Um quadro novo a cada relatório: trocar o endereço do mesmo quadro
@@ -250,9 +251,30 @@
   };
 
   window.addEventListener('hashchange', irPara);
+  $('b-sugerir').addEventListener('click', function () { menuAberto(false); });
   $('b-menu').addEventListener('click', function () { menuAberto(!$('casca').classList.contains('menu-aberto')); });
   $('veu').addEventListener('click', function () { menuAberto(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menuAberto(false); });
+
+  /* O administrador vê o portal como a diretoria e os gerentes (29/12/2026):
+     relatórios só com o resultado e menu sem Configurações. */
+  var souAdmin = false;
+  function desenharVisao() {
+    var sim = souAdmin && P.verComoLeitura();
+    $('b-leitura').hidden = !souAdmin || sim;
+    $('b-admin').hidden = !souAdmin || sim;
+    $('como-leitura').hidden = !sim;
+  }
+  function mudarVisao(leitura) {
+    P.verComoLeitura(leitura);
+    desenharVisao();
+    $('quadro').textContent = '';   // o relatório aberto é refeito na outra visão
+    irPara();
+    menuAberto(false);
+    $(leitura ? 'b-voltar-visao' : 'b-leitura').focus();
+  }
+  $('b-leitura').addEventListener('click', function () { mudarVisao(true); });
+  $('b-voltar-visao').addEventListener('click', function () { mudarVisao(false); });
 
   /* Decide qual tela mostrar a partir do que o banco respondeu. */
   async function entrou(cadastro) {
@@ -264,7 +286,10 @@
 
     mostrar('lista');
     recado('erro-lista', '');
-    $('b-admin').hidden = !cadastro.admin;
+    souAdmin = !!cadastro.admin;
+    if (!souAdmin) P.verComoLeitura(false);
+    desenharVisao();
+    S.sugestoes.iniciar(cadastro);
     try {
       var rels = await P.meusRelatorios();
       if (!rels.length) { mostrar('espera'); return; }
@@ -303,6 +328,8 @@
       P.sair();
       S.resumos.esquecer();
       RELS = []; RESUMO = {};
+      if ($('sug-janela').open) $('sug-janela').close();
+      $('sug-lista').textContent = ''; $('sug-texto').value = '';
       $('quadro').textContent = ''; $('grade').textContent = ''; $('menu-lista').textContent = '';
       history.replaceState(null, '', location.pathname);
       document.title = 'Relatórios';
