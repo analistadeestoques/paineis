@@ -183,12 +183,12 @@
       return [l[0] && l[0].u ? ['Não deixe faltar', l[0].n, 'É a paletita que mais saiu: ' + n0(l[0].u) + ' unidades.'] : null, c ? ['Descubra por que caiu', c.n, 'De ' + n1(c.a) + ' para ' + n1(c.dia) + ' por dia, contra ' + nomeAntes() + '.'] : null].filter(Boolean);
     }
     function desenhar() {
-      var c = $('#corpo'), y = scrollY, d = el('div', 'mt-lado'); c.textContent = '';
+      var c = $('#corpo'), volta = T.ancora(), d = el('div', 'mt-lado'); c.textContent = '';
       Array.prototype.forEach.call($('#f-marca').children, function (b) { b.setAttribute('aria-pressed', String((b.dataset.v || null) === st.marca)); });
       if (!diasDe(faixa()).length) { T.avisos([]); c.append(el('p', 'vd-cartao', 'Nenhuma venda nesse período. Escolha outros dias.')); return; }
       T.avisos(oQueFazer()); d.append(placar(), comparar());
       [d, produtos(), calendario(), S.convite(st, 't1', 'Preço, custo e lucro', 'Clique aqui para ver o preço, o custo, o lucro e o markup de cada produto', lucro), S.convite(st, 't2', 'Quantidade por dia', 'Clique aqui para ver quantas unidades de cada produto saíram em cada dia', grade)].forEach(function (x) { if (x) c.append(x); });
-      window.scrollTo(0, y);
+      volta();
     }
 
     var dica = el('div', 'vd-dica'); dica.hidden = true; document.body.append(dica);

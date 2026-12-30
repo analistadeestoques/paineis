@@ -73,9 +73,10 @@
 
     /* ---------- contas ---------- */
     function partes() { return st.setor === 'ALL' ? ['CAFE', 'COR', 'COZ', 'BUF'] : DENTRO[st.setor]; }
-    function naTela(x) { return partes().indexOf(x.parte) >= 0; }
+    function doSetor(x) { return partes().indexOf(x.parte) >= 0; }
+    function naTela(x) { return doSetor(x) && (!st.g || x.g === st.g); }   // o grupo da barra vale para a página toda
     function conta(l, f) { var q = 0, c = 0, nd = 0; mesesDe(f).forEach(function (k) { var ini = iso(k, 0), a = Math.max(0, f[0] > ini ? +f[0].slice(8) - 1 : 0), z = f[1] < iso(k, 30) && f[1].slice(0, 7) === MES[k].id ? +f[1].slice(8) - 1 : 30; l.forEach(function (x) { var m = x.m[k]; if (!m) return; for (var j = a; j <= z; j++) { var v = m.d[j]; if (v) { q += v; c += v * m.p; nd++; } } }); }); return { q: q, c: c, nd: nd }; }
-    function custo(ps, f) { return conta(L.filter(function (x) { return ps.indexOf(x.parte) >= 0; }), f).c; }
+    function custo(ps, f) { return conta(L.filter(function (x) { return ps.indexOf(x.parte) >= 0 && (!st.g || x.g === st.g); }), f).c; }
     /* Pessoas de um setor num mês. O mês inteiro usa o total da planilha. Parte do mês: os dias
        escolhidos; na Cozinha, com os mesmos extras que a planilha soma e a parte dos funcionários. */
     function pessoas(s, k, f) {
@@ -97,7 +98,7 @@
     /* ---------- 1. a conta ---------- */
     function aConta() {
       var f = faixa(), fa = antes(), t = custo(partes(), f), nd = diasDe(f).length, s = el('section', 'vd-cartao cs-conta'), e = el('div');
-      e.append(el('span', 'vd-rotulo', nomePeriodo()), el('strong', 'vd-numero', r0(t)));
+      e.append(el('span', 'vd-rotulo', nomePeriodo() + (st.g ? ', ' + nomeG(st.g) : '')), el('strong', 'vd-numero', r0(t)));
       if (fa) { var a = custo(partes(), fa), p = el('p', 'cs-frase'); p.append(chip(t, a), el('span', '', ' ' + (t >= a ? r0(t - a) + ' a mais que ' : r0(a - t) + ' a menos que ') + nomeDe(fa))); e.append(p); }
       e.append(el('p', 'cs-dia', r0(nd ? t / nd : 0) + ' por dia, em ' + nd + (nd === 1 ? ' dia' : ' dias')));
       var ps = partes().map(function (x) { return { p: x, c: custo([x], f) }; }).filter(function (x) { return x.c > .5; });
@@ -127,10 +128,10 @@
 
     /* ---------- 2. quanto custou cada pessoa ---------- */
     function pessoa() {
-      var g = el('div', 'cs-pessoas'), f = faixa(), fa = antes(), lista = st.setor === 'ALL' ? ['CAFE', 'COZ'] : [st.setor]; if (lista.length === 1) g.classList.add('um');
+      var g = el('div', 'cs-pessoas'), f = faixa(), fa = antes(), lista = (st.setor === 'ALL' ? ['CAFE', 'COZ'] : [st.setor]).filter(function (s) { return !st.g || custo(DENTRO[s], f) > .5; }); if (lista.length === 1) g.classList.add('um');
       lista.forEach(function (s) {
         var ps = DENTRO[s], x = porPessoa(ps, f), a = fa ? porPessoa(ps, fa) : null, c = el('section', 'vd-cartao cs-pessoa'), e = el('div', 'cs-pessoa-fala'), im = new Image(); im.alt = ''; im.src = cfg.objetos + (s === 'CAFE' || s === 'COR' ? 'xicara' : s === 'BUF' ? 'bife' : 'panela') + '.webp';
-        e.append(im, el('span', 'vd-rotulo', PARTE[s][0] + ': custo por PAX'), el('strong', '', x.v ? r2(x.v) : 'Sem PAX lançado'));
+        e.append(im, el('span', 'vd-rotulo', PARTE[s][0] + (st.g ? ', ' + nomeG(st.g) : '') + ': custo por PAX'), el('strong', '', x.v ? r2(x.v) : 'Sem PAX lançado'));
         if (x.v && a && a.v) { var p = el('p', 'cs-frase'); p.append(chip(x.v, a.v), el('span', '', ' contra ' + nomeDe(fa))); e.append(p); }
         if (x.n) e.append(el('p', 'cs-dia', n0(x.n) + (s === 'COZ' || s === 'BUF' ? ' PAX, com funcionários' : ' PAX')));
         c.append(e);
@@ -163,7 +164,7 @@
     /* ---------- 4. a despensa: grupos, itens e o item escolhido ---------- */
     function despensa() {
       var f = faixa(), fa = antes(), s = secao('Custo por grupo de insumos', 'Clique num grupo para ver os insumos dele.'), G = {}, t = 0; s.id = 'cs-despensa';
-      L.filter(naTela).forEach(function (x) { var o = G[x.g] || (G[x.g] = { g: x.g, l: [] }); o.l.push(x); });
+      L.filter(doSetor).forEach(function (x) { var o = G[x.g] || (G[x.g] = { g: x.g, l: [] }); o.l.push(x); });
       var gs = Object.keys(G).map(function (k) { var o = G[k]; o.c = conta(o.l, f).c; o.a = fa ? conta(o.l, fa).c : 0; t += o.c; return o; }).filter(function (o) { return o.c > .5; }).sort(function (a, b) { return b.c - a.c; });
       if (st.g && !gs.some(function (o) { return o.g === st.g; })) st.g = null;
       if (gs.length > 1) {
@@ -251,25 +252,29 @@
     }
 
     /* ---------- tela ---------- */
-    function setor(v) { st.setor = v; st.g = null; st.item = null; st.dia = 'custo'; desenhar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function setor(v) { st.setor = v; st.item = null; st.dia = 'custo'; desenhar(); }
     function botoes() {
+      /* grupos do setor; o escolhido que não existe no setor novo é solto */
+      var gs = [], sg = $('#f-grupo'); L.filter(doSetor).forEach(function (x) { if (gs.indexOf(x.g) < 0) gs.push(x.g); }); if (gs.indexOf(st.g) < 0) st.g = null;
+      sg.textContent = ''; [''].concat(gs.sort(function (a, b) { return nomeG(a).localeCompare(nomeG(b), 'pt-BR'); })).forEach(function (g) { var o = el('option', '', g ? nomeG(g) : 'Todos'); o.value = g; sg.append(o); }); sg.value = st.g || ''; sg.closest('.ctl').hidden = gs.length < 2;
       var pai = { COR: 'CAFE', BUF: 'COZ' }[st.setor] || st.setor, sub = { CAFE: 'COR', COZ: 'BUF' }[pai]; Array.prototype.forEach.call($('#f-setor').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === pai)); });
       var c = $('#f-sub'); c.textContent = ''; c.hidden = !sub; if (sub) { var b = el('button', '', 'Só ' + PARTE[sub][0]); b.setAttribute('aria-pressed', String(st.setor === sub)); b.onclick = function () { setor(st.setor === sub ? pai : sub); }; c.append(b); }
     }
     function desenhar() {
-      var c = $('#corpo'), y = scrollY; c.textContent = ''; botoes(); T.avisos(oQueFazer());
+      var c = $('#corpo'), volta = T.ancora(); c.textContent = ''; botoes(); T.avisos(oQueFazer());
       if (!custo(partes(), faixa())) { c.append(el('p', 'vd-cartao', 'Nenhum lançamento nesse período. Escolha outro mês ou outros dias.')); return; }
       [aConta(), pessoa(), mudou(), despensa(), calendario(), conferir(),
         S.convite(st, 't1', 'Resumo mensal', 'Clique aqui para ver o custo, o PAX e o custo por PAX de todos os meses', porMes),
         S.convite(st, 't2', 'Todos os insumos', 'Clique aqui para ver a quantidade, o preço e o custo de cada insumo', todosItens),
         S.convite(st, 't3', 'Como as contas são feitas', 'Clique aqui para ver de onde sai cada número', contas, 'Ver contas')].forEach(function (x) { if (x) c.append(x); });
-      window.scrollTo(0, y);
+      volta();
     }
     function escolheMes(k) { st.mes = k; st.tocado = true; st.dias = null; per.desenhar(); desenhar(); }
 
     var dica = el('div', 'vd-dica'); dica.hidden = true; document.body.append(dica);
     document.addEventListener('pointermove', function (e) { var t = e.target.closest && e.target.closest('[data-dica]'); if (!t) { dica.hidden = true; return; } dica.textContent = t.dataset.dica; dica.hidden = false; dica.style.left = Math.min(e.clientX + 14, innerWidth - dica.offsetWidth - 8) + 'px'; dica.style.top = (e.clientY + 18 + dica.offsetHeight > innerHeight ? e.clientY - dica.offsetHeight - 12 : e.clientY + 18) + 'px'; });
-    $('#f-setor').onclick = function (e) { var b = e.target.closest('button'); if (b) { st.setor = b.dataset.v; st.g = null; st.item = null; desenhar(); } };
+    $('#f-grupo').onchange = function (e) { st.g = e.target.value || null; st.item = null; desenhar(); };
+    $('#f-setor').onclick = function (e) { var b = e.target.closest('button'); if (b) { st.setor = b.dataset.v; st.item = null; desenhar(); } };
     per = P({ alvo: $('#f-per'), meses: function () { return D ? D.meses.map(function (m) { return { v: m.k, ano: m.ano, mes: MB[m.k][3], parcial: m.parcial }; }) : []; }, valor: function () { return st.mes; }, mudar: escolheMes,
       atalhos: function () { var l = []; if (MES[ultimo()].parcial) l.push({ v: ultimo(), nome: 'Este mês' }); l.push({ v: mesFechado(), nome: 'Último fechado' }); if (fechados().length > 2) l.push({ v: 'ULT3', nome: 'Últimos 3 meses' }); if (ano().length > 1) l.push({ v: 'ACUM', nome: 'Ano todo' }); return l; },
       dias: { min: function () { return iso(ks()[0], 0); }, max: function () { return doMes(ultimo())[1]; }, valor: function () { return st.dias; }, escolher: function (a, b) { st.dias = [a, b]; st.tocado = true; desenhar(); } } });

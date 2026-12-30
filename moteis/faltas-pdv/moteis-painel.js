@@ -133,12 +133,12 @@
     /* os cartões empilhados à esquerda e a comparação à direita */
     function lado() { var d = el('div', 'mt-lado'); d.append(placar(), comparar()); return d; }
     function desenhar() {
-      var c = $('#corpo'), y = scrollY; c.textContent = '';
+      var c = $('#corpo'), volta = T.ancora(); c.textContent = '';
       Array.prototype.forEach.call($('#f-motel').children, function (b) { b.setAttribute('aria-pressed', String((b.dataset.v || null) === st.motel)); });
       var gs = []; datas().forEach(function (d) { D[d].forEach(function (x) { if (gs.indexOf(x.grupo) < 0 && x.pdv !== null) gs.push(x.grupo); }); }); var sg = $('#f-grupo'); sg.textContent = ''; if (gs.indexOf(st.g) < 0) st.g = null; [''].concat(gs).forEach(function (x) { var o = el('option', '', x || 'Todos'); o.value = x; sg.append(o); }); sg.value = st.g || '';
       if (!doPeriodo().length) { c.append(el('p', 'vd-cartao', 'Nenhuma contagem nesse período. Escolha outros dias.')); return; }
       [lado(), aviso(), diferencas(), tabela()].forEach(function (x) { if (x) c.append(x); });
-      window.scrollTo(0, y);
+      volta();
     }
     $('#f-grupo').onchange = function (e) { st.g = e.target.value || null; desenhar(); };
     $('#f-motel').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; st.motel = b.dataset.v || null; desenhar(); };

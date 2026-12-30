@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../_shared/components/vendas-painel.css">
 <link rel="stylesheet" href="../../_shared/components/blocos.css">
-<link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="../../_shared/components/tema.css?v=2">
 <link rel="stylesheet" href="../../_shared/components/periodo.css">
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div><h1>Vendas da Shangrilá</h1><p class="sub">Bar, restaurante e recepção</p></div>
     <div class="meta"><span id="live" role="status"></span><button class="btn" id="reload" type="button">Atualizar</button></div>
   </header>
-  <section class="controls" aria-label="Filtros"><div class="ctl"><span>Período</span><div id="f-per"></div></div></section>
+  <section class="controls" aria-label="Filtros"><div class="ctl"><span>Período</span><div id="f-per"></div></div><label class="ctl"><span>Produtos</span><select id="f-grupo"></select></label></section>
   <div id="corpo"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -30,10 +30,10 @@
 <script src="../../_shared/lib/config-dados.js"></script>
 <script>Soberano.planilha.doPortal('shangrila/vendas-consumos');</script>
 <script src="vendas-shangrila-leitura.js"></script>
-<script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/tema.js?v=2"></script>
 <script src="../../_shared/components/periodo.js"></script>
 <script src="../../_shared/components/blocos.js"></script>
-<script src="../../_shared/components/vendas-painel.js?v=2"></script>
+<script src="../../_shared/components/vendas-painel.js?v=3"></script>
 <script>
 Soberano.tema.vestir('recepcao');
 Soberano.painelVendas({

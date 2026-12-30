@@ -225,11 +225,15 @@
       var l = produtos('v'), c = l.filter(function (x) { return x.lugar === 'campeao' || x.lugar === 'muito'; }).sort(function (x, y) { return y.v - x.v; })[0], b = l.filter(function (x) { return x.lugar === 'cuidar'; }).sort(function (x, y) { return (x.v - x.a) - (y.v - y.a); })[0], q = D.prod, i = st.i, a = ant();
       return [c && ['Não deixe faltar', c.n, (a >= 0 ? 'Campeão de ' : 'O mais vendido de ') + nomeMes(i, false) + ': ' + rs(c.v) + ', ' + n0(c.q) + ' un.'], b && ['Descubra por que caiu', b.n, 'De ' + n0(q[b.k].q[a]) + ' para ' + n0(b.q) + ' un. em um ano: ' + rs(b.a - b.v) + ' a menos.']];
     }
+    /* o mesmo que clicar no cartão do grupo, sem precisar voltar até ele */
+    var sgr = $('#f-grupo');
+    function listaGrupos() { sgr.closest('.ctl').hidden = !!st.dias; sgr.textContent = ''; [''].concat(grupos('v').filter(function (x) { return x.v || x.a; }).map(function (x) { return x.g; })).forEach(function (g) { var o = el('option', '', g ? nomeG(g) : 'Todos os grupos'); o.value = g; sgr.append(o); }); sgr.value = st.g || ''; if (sgr.selectedIndex < 0) { st.g = null; sgr.value = ''; } }
+    sgr.onchange = function () { st.g = sgr.value || null; st.aba = null; st.tudo = false; desenhar(); };
     function desenhar() {
-      var c = $('#corpo'), y = window.scrollY; c.textContent = '';
+      var c = $('#corpo'), volta = T.ancora(); c.textContent = ''; listaGrupos();
       T.avisos(oQueFazer().filter(Boolean)); c.append(manchete());
       if (st.dias) { c.append(calendario()); } else { c.append(cardapio(), blocoProdutos(), calendario(), tabela()); }
-      window.scrollTo(0, y);
+      volta();
     }
 
     var dica = el('div', 'vd-dica'); dica.hidden = true; document.body.append(dica);

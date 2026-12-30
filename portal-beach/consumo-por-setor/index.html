@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../_shared/components/vendas-painel.css">
 <link rel="stylesheet" href="../../_shared/components/blocos.css">
-<link rel="stylesheet" href="consumo-painel.css">
-<link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="consumo-painel.css?v=2">
+<link rel="stylesheet" href="../../_shared/components/tema.css?v=2">
 <link rel="stylesheet" href="../../_shared/components/periodo.css">
 </head>
 <body>
@@ -21,6 +21,7 @@
   <section class="controls" aria-label="Filtros">
     <div class="ctl"><span>Período</span><div id="f-per"></div></div>
     <div class="ctl"><span>Setor</span><div class="seg" id="f-setor" role="group" aria-label="Setor"><button type="button" data-v="ALL">Todos</button><button type="button" data-v="CAFE">Café da manhã</button><button type="button" data-v="COZ">Cozinha</button></div><div class="seg" id="f-sub" role="group" aria-label="Dentro do setor" hidden></div></div>
+    <label class="ctl"><span>Grupo</span><select id="f-grupo"></select></label>
   </section>
   <div id="corpo"></div>
 </main>
@@ -34,10 +35,10 @@
 <script src="../../_shared/lib/config-dados.js"></script>
 <script>Soberano.planilha.doPortal('portal-beach/consumo-por-setor');</script>
 <script src="consumo-leitura.js"></script>
-<script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/tema.js?v=2"></script>
 <script src="../../_shared/components/periodo.js"></script>
 <script src="../../_shared/components/blocos.js?v=2"></script>
-<script src="consumo-painel.js"></script>
+<script src="consumo-painel.js?v=2"></script>
 <script>
 Soberano.tema.vestir('consumo');
 Soberano.painelConsumo({ objetos: '../../_shared/objetos/' });

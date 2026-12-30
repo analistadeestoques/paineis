@@ -64,6 +64,7 @@
       topo.parentNode.insertBefore(cena, topo);
       cena.appendChild(topo); cena.appendChild(lugar); cena.appendChild(filtros);
       if (meta) filtros.appendChild(meta);
+      prender(filtros);
     } else {                                     // páginas com o cabeçalho comum
       topo = document.getElementById('topo');
       topo.parentNode.insertBefore(cena, topo);
@@ -72,6 +73,42 @@
     }
     cena.appendChild(objetos);
     cena.insertAdjacentHTML('beforeend', '<svg class="borda" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="' + BORDAS[t[4]] + '"/></svg>');
+  }
+
+  /* Os filtros acompanham a rolagem: quando saem da tela, viram uma barra no topo. O lugar
+     deles guarda a altura, para a página não pular. */
+  var barra = null;
+  function prender(filtros) {
+    var guarda = el('div', 'filtros-lugar'), pedido = false; barra = filtros;
+    filtros.parentNode.insertBefore(guarda, filtros); guarda.appendChild(filtros);
+    function ver() {
+      pedido = false; var r = guarda.getBoundingClientRect(), presa = filtros.classList.contains('presa');
+      if (!presa && r.top < 0) { guarda.style.height = guarda.offsetHeight + 'px'; filtros.classList.add('presa'); }
+      else if (presa && r.top >= 0) { filtros.classList.remove('presa'); guarda.style.height = ''; }
+    }
+    function pede() { if (!pedido) { pedido = true; requestAnimationFrame(ver); } }
+    window.addEventListener('scroll', pede, { passive: true });
+    window.addEventListener('resize', function () { if (filtros.classList.contains('presa')) { filtros.classList.remove('presa'); guarda.style.height = ''; } pede(); });
+  }
+
+  /** Chamar antes de redesenhar #corpo; a função devolvida, depois. Se a pessoa já rolou, o
+      bloco que ela estava lendo volta para o mesmo ponto da tela, mesmo que o que está acima
+      tenha mudado de altura. O bloco é achado pelo começo do título. */
+  function ancora() {
+    var c = document.getElementById('corpo'), y = window.scrollY, alto = barra && barra.classList.contains('presa') ? barra.offsetHeight : 0;
+    function blocos() { return Array.prototype.slice.call(c.children); }
+    function titulo(b, n) { var h = b.querySelector('h2, summary b'); return h ? h.textContent.split(/[\s:]+/).slice(0, n).join(' ') : ''; }
+    var l = blocos(), i = l.findIndex(function (b) { return b.getBoundingClientRect().bottom > alto + 60; }), a = l[i];
+    if (!alto || !a) return function () { c.style.paddingBottom = ''; window.scrollTo(0, y); };
+    var antes = a.getBoundingClientRect().top, nomes = [3, 2, 1].map(function (n) { return titulo(a, n); });
+    return function () {
+      var z = blocos(), b = null; c.style.paddingBottom = '';
+      nomes.forEach(function (t, k) { if (!b && t) b = z.filter(function (x) { return titulo(x, 3 - k) === t; })[0]; });
+      b = b || z[Math.min(i, z.length - 1)]; window.scrollTo(0, y); if (!b) return;
+      window.scrollBy(0, b.getBoundingClientRect().top - antes);
+      /* página que encurtou não alcança o ponto: abre o espaço que falta no fim, até o próximo desenho */
+      var falta = b.getBoundingClientRect().top - antes; if (falta > 1) { c.style.paddingBottom = Math.ceil(falta) + 'px'; window.scrollBy(0, falta); }
+    };
   }
 
   /** lista: [[rótulo, destaque, explicação], …]. Vazia ou nula some com a faixa. */
@@ -99,5 +136,5 @@
   function mes(k) { return MESES[+k.slice(5, 7) - 1]; }
   function reais(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
 
-  S.tema = { vestir: vestir, avisos: avisos, nome: nome, mes: mes, reais: reais };
+  S.tema = { vestir: vestir, avisos: avisos, ancora: ancora, nome: nome, mes: mes, reais: reais };
 })(window.Soberano = window.Soberano || {});

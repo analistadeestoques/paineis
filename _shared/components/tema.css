@@ -25,6 +25,8 @@ html.tema .wrap { padding-top: 0; }
 .cena .meta-col { align-items: flex-start; text-align: left; }
 .cena #live { max-width: none; text-align: left; }
 .cena select, .cena button { border: 0; border-radius: 10px; box-shadow: none; background: #fff; color: var(--t-texto); font-weight: 600; }
+.cena .ctl { display: flex; align-items: center; gap: 8px; } .cena .ctl[hidden] { display: none; }
+.cena .ctl select { min-height: 38px; padding: 6px 10px; font: inherit; font-weight: 600; max-width: 230px; }
 .cena .btn, .cena #reload { min-height: 34px; padding: 6px 14px; }
 .cena .btn:hover, .cena #reload:hover { background: color-mix(in srgb, var(--t-topo) 35%, #fff); }
 .cena .seg { background: rgba(255, 255, 255, .55); border-radius: 11px; }
@@ -32,6 +34,15 @@ html.tema .wrap { padding-top: 0; }
 .cena .seg button:hover { color: var(--t-texto); background: rgba(255, 255, 255, .6); }
 .cena .seg button[aria-pressed="true"] { background: var(--t-texto); color: #fff; box-shadow: none; }
 .cena select:focus-visible, .cena button:focus-visible { outline: 3px solid var(--t-texto); outline-offset: 2px; }
+
+/* Os filtros presos no topo, quando a página rola (ver prender, em tema.js). Sem transform nem
+   backdrop-filter: eles cortariam o calendário do período, que abre por cima. */
+.filtros-lugar { display: flow-root; }
+.cena .controls.presa { position: fixed; z-index: 45; top: 0; left: 0; right: 0; max-width: none; margin: 0; flex-wrap: nowrap; gap: 8px 18px;
+  padding: 8px max(24px, calc(50vw - var(--t-meia, 544px))); background: var(--t-topo); box-shadow: 0 2px 14px rgba(20, 24, 40, .16); animation: filtros-entra .18s ease-out; }
+@keyframes filtros-entra { from { opacity: 0; } }
+.cena .controls.presa .meta { display: none; }
+html.tema .vd-cartao { scroll-margin-top: 72px; }
 
 /* O que fazer: rótulo, destaque e o porquê. */
 .fazer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
@@ -105,5 +116,14 @@ html.leitura .so-equipe, html.leitura .cena #refresh, html.leitura .cena #reload
   .cena-objetos img:last-child { height: 108px; right: 34px; bottom: 0; }
   .cena-objetos.um-so img { height: 116px; right: 4px; }
 }
+/* no celular, uma linha só, que corre para o lado */
+@media (max-width: 860px) {
+  .cena .controls.presa { padding: 7px 12px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .cena .controls.presa::-webkit-scrollbar { display: none; }
+  .cena .controls.presa .ctl { flex: none; } .cena .controls.presa .ctl > span { display: none; }
+  html.tema .cena .controls.presa .per-nome { min-width: 0; }
+  .cena .controls.presa .per-painel { position: fixed; top: 60px; left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cena .controls.presa { animation: none; } }
 @media (max-width: 560px) { .fazer { grid-template-columns: minmax(0, 1fr); gap: 8px; } .aviso-fazer { padding: 10px 14px; } }
-@media print { .cena-objetos, .borda { display: none; } }
+@media print { .cena .controls.presa { position: static; } .cena-objetos, .borda { display: none; } }
