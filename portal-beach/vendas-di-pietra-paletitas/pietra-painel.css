@@ -1,0 +1,7 @@
+/* Vendas Di Pietra & Paletitas: só o que é desta tela. */
+.vd-rotulo.dp::before,.vd-rotulo.pa::before,.mt-fatias span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;background:#0072B2}.vd-rotulo.pa::before,.mt-fatias .pa::before{background:#c2500a}
+.mt-pizza-svg .dp{fill:#0072B2}.mt-pizza-svg .pa{fill:#c2500a}.mt-torres .dp{background:#0072B2}.mt-torres .pa{background:#c2500a}.mt-media .dp{color:#0068a3}.mt-media .pa{color:#a84400}
+.dp-marca .mt-estado{color:var(--t-texto)}.dp-marca .mt-explica{min-height:0}.dp-chip{margin:8px 0 14px;color:var(--ink2);font-size:13.5px}
+.dp-lista .vd-item{grid-template-columns:minmax(0,1.3fr) minmax(50px,1fr) 70px}
+.dp-grade th,.dp-grade td{padding:6px 5px;text-align:center}.dp-grade th:first-child,.dp-grade td:first-child{position:sticky;left:0;background:#fff;text-align:left;z-index:1}.dp-grade th:nth-child(2),.dp-grade td:nth-child(2){text-align:center}.dp-grade td:last-child{font-weight:700}
+@media(max-width:560px){.dp-lista .vd-item{grid-template-columns:minmax(0,1fr) 70px}}

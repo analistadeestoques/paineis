@@ -8,7 +8,7 @@
    produto em GRUPO, pelo nome (REGRAS). O sistema não informa a família de cada
    produto, então os grupos são conferidos com os totais oficiais por família:
    se um produto novo cair no lugar errado, a equipe vê um aviso.
-   Requer: formatacao, portal-banco, leitura-planilha, tema e periodo.
+   Requer: formatacao, portal-banco, leitura-planilha, tema, periodo e blocos.
    ========================================================================== */
 (function (S) {
   'use strict';
@@ -211,14 +211,13 @@
 
     /* ------- 5. tabela completa ------- */
     function tabela() {
-      var d = el('details', 'vd-cartao vd-tab'), a = ant(); d.append(el('summary', '', 'Tabela completa de ' + nomeMes(st.i)));
-      d.addEventListener('toggle', function () {
-        if (!d.open || d.querySelector('table')) return;
+      var a = ant();
+      return S.convite(st, 'aberta', 'Tabela completa', 'Clique aqui para ver as unidades e o valor vendido de cada produto em ' + nomeMes(st.i) + (a >= 0 ? ', ao lado de ' + nomeMes(a) : ''), function () {
         var l = produtos('v').filter(function (x) { return (x.v || x.a) && (!st.g || x.g === st.g); }).sort(function (x, y) { return y.v - x.v; }), w = el('div', 'vd-rola');
         w.innerHTML = '<table><thead><tr><th>Produto</th><th>Grupo</th><th>Unidades</th><th>Venda</th>' + (a >= 0 ? '<th>' + nomeMes(a) + '</th><th>Diferença</th>' : '') + '</tr></thead><tbody></tbody><tfoot></tfoot></table>';
         l.forEach(function (x) { var r = w.querySelector('tbody').insertRow(); [x.n, nomeG(x.g), n0(x.q), rs(x.v)].concat(a >= 0 ? [rs(x.a), (x.v >= x.a ? '+' : '') + rs(x.v - x.a)] : []).forEach(function (t) { r.insertCell().textContent = t; }); });
-        var r = w.querySelector('tfoot').insertRow(), tv = soma(l, function (x) { return x.v; }), ta = soma(l, function (x) { return x.a || 0; }); ['Total', '', n0(soma(l, function (x) { return x.q; })), rs(tv)].concat(a >= 0 ? [rs(ta), rs(tv - ta)] : []).forEach(function (t) { r.insertCell().textContent = t; }); d.append(w);
-      }); return d;
+        var r = w.querySelector('tfoot').insertRow(), tv = soma(l, function (x) { return x.v; }), ta = soma(l, function (x) { return x.a || 0; }); ['Total', '', n0(soma(l, function (x) { return x.q; })), rs(tv)].concat(a >= 0 ? [rs(ta), rs(tv - ta)] : []).forEach(function (t) { r.insertCell().textContent = t; }); return w;
+      });
     }
     function secao(t, sub) { var s = el('section', 'vd-cartao'), c = el('header', 'vd-cab'), x = el('div'); x.append(el('h2', '', t)); if (sub) x.append(el('p', '', sub)); c.append(x); s.append(c); s.cab = c; return s; }
 
