@@ -67,7 +67,8 @@
       return b ? [numero(l / b * 100, 1) + '%', 'de rendimento'] : null;
     } },
     'portal-beach/vendas-di-pietra-paletitas': { libs: ['portal-beach/vendas-di-pietra-paletitas/vendas-leitura.js'], conta: async function () {
-      var V = S.vendasDiPietra, r = await V.carregar(), k = ultimo(r.meses);
+      var V = S.vendasDiPietra, r = await V.carregar(), u = ultimo(r.meses);
+      var k = r.meses.length > 1 && r.ultimoDia[u] < r.diasNoMes[u] ? r.meses[r.meses.length - 2] : u;   // último mês fechado, como no relatório
       return k ? [numero(V.agregar(r.linhas.filter(function (x) { return x.m === k; })).u) + ' un.', 'em ' + mes(k)] : null;
     } },
     'portal-beach/cancelamentos': { libs: [], conta: async function () {

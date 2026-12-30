@@ -7,9 +7,10 @@
 <!-- Pagina do artefato do claude.ai (29/12/2026): mesmo HTML, cores e contas.
      Estilo e codigo sao os mesmos nas duas unidades. Ver notas.md. -->
 <style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<link rel="stylesheet" href="../../_shared/components/faltas-pdvs-artefato.css">
+<link rel="stylesheet" href="../../_shared/components/faltas-pdvs-artefato.css?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="../../_shared/components/periodo.css">
 </head>
 <body>
 <main class="wrap">
@@ -22,7 +23,7 @@
   </header>
 
   <section class="controls" aria-label="Filtros">
-    <label class="ctl"><span>Mês</span><select id="f-mes"><option value="ALL">Todos os meses</option></select></label>
+    <div class="ctl"><span>Período</span><div id="f-per"></div></div>
     <div class="ctl"><span>Unidade</span>
       <div class="seg" id="f-unid" role="group" aria-label="Unidade">
         <button type="button" data-v="ALL" aria-pressed="true">Todas</button>
@@ -43,12 +44,24 @@
 
   <div class="grid2">
     <section class="card">
+      <div class="card-head"><h2>Itens que mais faltam</h2><p class="sub" id="sub-rk"></p></div>
+      <div class="rk" id="rk"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Itens que mais sobram</h2><p class="sub" id="sub-rk2"></p></div>
+      <div class="rk" id="rk2"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
     <div class="card-head"><h2>Resumo por mês</h2><p class="sub" id="sub-tb"></p></div>
     <div class="tablewrap" id="tb"></div>
   </section>
-    <section class="card">
-    <div class="card-head"><h2>Comparar dois meses</h2><p class="sub" id="sub-cmp">Escolha dois meses para ver qual deles foi melhor. Saldo = sobras menos faltas.</p></div>
-    <div id="cmp"></div>
+  <section class="card">
+    <div class="card-head"><h2>Em que dia da semana falta ou sobra mais</h2><p class="sub" id="sub-dow"></p></div>
+        <p class="dow-sum" id="dow-sum"></p>
+    <div class="dow" id="dow"></div>
   </section>
   </div>
 
@@ -65,22 +78,7 @@
     <p class="sub fonte" id="fonte"></p>
   </section>
 
-  <div class="grid2">
-    <section class="card">
-      <div class="card-head"><h2>Itens que mais faltam</h2><p class="sub" id="sub-rk"></p></div>
-      <div class="rk" id="rk"></div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h2>Itens que mais sobram</h2><p class="sub" id="sub-rk2"></p></div>
-      <div class="rk" id="rk2"></div>
-    </section>
-  </div>
 
-  <section class="card">
-    <div class="card-head"><h2>Em que dia da semana falta ou sobra mais</h2><p class="sub" id="sub-dow"></p></div>
-        <p class="dow-sum" id="dow-sum"></p>
-    <div class="dow" id="dow"></div>
-  </section>
 
 
 
@@ -102,8 +100,9 @@
 <script>Soberano.planilha.doPortal('portal-beach/faltas-pdvs');</script>
 <script src="../../_shared/lib/faltas-pdvs-leitura.js"></script>
 <script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/periodo.js"></script>
 <script>Soberano.tema.vestir('piscina');</script>
-<script src="../../_shared/components/faltas-pdvs-artefato.js?v=3"></script>
+<script src="../../_shared/components/faltas-pdvs-artefato.js?v=4"></script>
 <script>Soberano.painelFaltasArtefato('Portal Beach');</script>
 </body>
 </html>

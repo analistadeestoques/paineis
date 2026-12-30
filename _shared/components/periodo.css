@@ -1,0 +1,44 @@
+/* Escolha do período (periodo.js). Usa as cores do tema (--t-…), então
+   carregar depois de tema.css. O html.tema na frente vence o estilo geral
+   de botão de cada painel. */
+.per { position: relative; display: inline-flex; font-size: 14px; color: var(--t-texto); max-width: 100%; }
+html.tema .per button { font: inherit; font-weight: 600; line-height: 1.2; border: 0; box-shadow: none; cursor: pointer; margin: 0; min-width: 0;
+                        color: var(--t-texto); background: none; border-radius: 10px; min-height: 36px; padding: 7px 12px; }
+html.tema .per button:disabled { opacity: .34; cursor: default; }
+html.tema .per button:focus-visible { outline: 3px solid var(--t-texto); outline-offset: 1px; }
+.per-linha { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, .55); }
+html.tema .per .per-seta { width: 38px; padding: 0; font-size: 19px; font-weight: 700; }
+html.tema .per .per-nome { flex: 1; min-width: 190px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; font-weight: 700; white-space: nowrap; }
+.per-nome::after { content: ""; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+html.tema .per .per-seta:not(:disabled):hover { background: rgba(255, 255, 255, .8); }
+
+.per-painel { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: min(318px, calc(100vw - 24px)); padding: 14px;
+              border-radius: 16px; background: #fff; color: #1a1d26; box-shadow: 0 14px 44px rgba(20, 24, 40, .24); }
+.per-abas, .per-atalhos { display: grid; grid-template-columns: 1fr 1fr; }
+.per-abas { gap: 3px; padding: 3px; margin-bottom: 12px; border-radius: 12px; background: color-mix(in srgb, var(--t-topo) 45%, #fff); }
+.per-atalhos { gap: 6px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #e6e9ee; }
+html.tema .per .per-atalhos button { padding: 7px 8px; font-size: 13px; }
+.per-cabeca { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.per-cabeca b { font-size: 1.05rem; font-weight: 800; }
+html.tema .per .per-cabeca button { width: 36px; padding: 0; font-size: 18px; }
+.per-meses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+html.tema .per .per-meses button { min-height: 42px; padding: 6px 0; text-transform: capitalize; }
+html.tema .per .per-meses small { display: block; font-size: 10.5px; font-weight: 500; text-transform: none; }
+html.tema .per .per-atalhos button, html.tema .per .per-cabeca button, html.tema .per .per-meses button:not(:disabled) { background: color-mix(in srgb, var(--t-topo) 45%, #fff); }
+html.tema .per .per-atalhos button:hover, html.tema .per .per-cabeca button:not(:disabled):hover, html.tema .per .per-meses button:not(:disabled):hover { background: var(--t-topo); }
+html.tema .per .per-atalhos button[aria-pressed="true"], html.tema .per .per-meses button[aria-pressed="true"] { background: var(--t-texto); color: #fff; }
+html.tema .per .per-abas button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(20, 24, 40, .16); }
+
+.per-dica { margin: 0 0 8px; font-size: 13px; color: #4b5261; }
+.per-semana, .per-dias { display: grid; grid-template-columns: repeat(7, 1fr); }
+.per-semana { margin-bottom: 4px; font-size: 12px; font-weight: 600; text-align: center; color: #5b6270; }
+.per-dias { row-gap: 3px; }
+html.tema .per .per-dias button { padding: 0; min-height: 38px; font-variant-numeric: tabular-nums; }
+html.tema .per .per-dias button:not(:disabled):hover { background: color-mix(in srgb, var(--t-topo) 60%, #fff); }
+html.tema .per .per-dias button.meio { background: color-mix(in srgb, var(--t-topo) 80%, #fff); border-radius: 0; }
+html.tema .per .per-dias button.ponta { background: var(--t-texto); color: #fff; }
+
+@media (max-width: 560px) { .per, .per-linha { width: 100%; } }
+/* Dentro do filtro comum (Bar da Piscina e Vendas Shangrilá), igual aos outros campos. */
+.sb-filtro .campo-periodo { display: flex; flex-direction: column; gap: 4px; }
+.sb-filtro .campo-periodo > span { font-size: 13px; font-weight: 600; color: var(--t-texto); }

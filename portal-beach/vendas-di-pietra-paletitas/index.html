@@ -121,6 +121,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="../../_shared/components/periodo.css">
 </head>
 <body>
 <div class="wrap">
@@ -133,9 +134,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   </header>
 
   <section class="controls" aria-label="Filtros">
-    <label class="ctl"><span>Mês</span>
-      <select id="selMes"></select>
-    </label>
+    <div class="ctl"><span>Período</span><div id="f-per"></div></div>
     <div class="ctl"><span>Marca</span>
       <div class="seg" id="segMarca" role="group" aria-label="Marca">
         <button data-v="all" aria-pressed="true">Di Pietra + Paletitas</button>
@@ -206,6 +205,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
 <script>Soberano.planilha.doPortal('portal-beach/vendas-di-pietra-paletitas');</script>
 <script src="vendas-leitura.js"></script>
 <script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/periodo.js"></script>
 <script>Soberano.tema.vestir('pietra');</script>
 <script>
 /* Pagina do artefato do claude.ai (29/12/2026), com uma troca so: a leitura
@@ -239,7 +239,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     return partial(m) ? (curto ? n + ' (até ' + LAST[m] + ')' : n + ' (até dia ' + LAST[m] + ')') : n;
   }
 
-  var st = { mm: 'tot', mes: 'all', marca: 'all', med: 'un', sort: 'lt', dir: -1 };
+  var st = { mm: 'tot', mes: null, dias: null, marca: 'all', med: 'un', sort: 'lt', dir: -1 };
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function fmtN(v) { return Math.round(v).toLocaleString('pt-BR'); }
@@ -249,11 +249,34 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   function fmtM(v) { return st.med === 'un' ? fmtN(v) + ' un.' : fmtR0(v); }
   function val(r, u) { return st.med === 'un' ? u : u * r.pr; }
 
+  /* Com dias escolhidos, cada linha vira uma cópia só com esses dias: todas as contas seguem iguais. */
+  function dia(m, i) { return m + '-' + ('0' + i).slice(-2); }
+  function naFaixa(m, i) { return !st.dias || (dia(m, i) >= st.dias[0] && dia(m, i) <= st.dias[1]); }
+  function cortar(r) {
+    var d = r.d.map(function (v, i) { return naFaixa(r.m, i + 1) ? v : 0; }), c = Object.assign({}, r);
+    c.d = d; c.u = d.reduce(function (a, b) { return a + b; }, 0);
+    return c;
+  }
+  function mesesDoPeriodo() {
+    if (st.dias) return MESES.filter(function (m) { return m >= st.dias[0].slice(0, 7) && m <= st.dias[1].slice(0, 7); });
+    return st.mes === 'all' ? MESES : [st.mes];
+  }
+  /* Dias do período que já têm venda lançada na planilha: o divisor das médias. */
+  function diasDoPeriodo() {
+    var l = [];
+    mesesDoPeriodo().forEach(function (m) { for (var i = 1; i <= LAST[m]; i++) if (naFaixa(m, i)) l.push({ m: m, i: i }); });
+    return l;
+  }
+  /* Só o último mês pode estar em andamento: um mês antigo sem venda no último dia já fechou. */
+  function mesFechado() { var u = MESES[MESES.length - 1]; return MESES.length > 1 && partial(u) ? MESES[MESES.length - 2] : u; }
+
   function sel(opts) {
     opts = opts || {};
     var mes = opts.mes !== undefined ? opts.mes : st.mes;
     var marca = opts.marca !== undefined ? opts.marca : st.marca;
-    return ROWS.filter(function (r) { return (mes === 'all' || r.m === mes) && (marca === 'all' || r.g === marca); });
+    var faixa = st.dias && opts.mes === undefined, ms = faixa ? mesesDoPeriodo() : null;
+    var l = ROWS.filter(function (r) { return (faixa ? ms.indexOf(r.m) >= 0 : mes === 'all' || r.m === mes) && (marca === 'all' || r.g === marca); });
+    return faixa ? l.map(cortar) : l;
   }
   function agg(rows) {
     var a = { u: 0, fat: 0, luc: 0, custo: 0 };
@@ -262,6 +285,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     return a;
   }
   function periodo() {
+    if (st.dias) return Soberano.periodo.nome(st.dias[0], st.dias[1]);
     if (st.mes === 'all') { var u = MESES[MESES.length - 1]; return nome(MESES[0]) + ' a ' + nome(u) + (partial(u) ? ' (' + nome(u) + ' até dia ' + LAST[u] + ')' : ''); }
     return mesLabel(st.mes);
   }
@@ -277,8 +301,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     var t = '';
     t += '<div class="tile"><div class="label">Unidades vendidas</div><div class="big">' + fmtN(a.u) + '</div>' +
       '<div class="split"><span><i class="dot dp"></i>Di Pietra: <b>' + fmtN(dp.u) + '</b></span><span><i class="dot pa"></i>Paletitas: <b>' + fmtN(pa.u) + '</b></span></div></div>';
-    var ms = st.mes === 'all' ? MESES : [st.mes], dias = 0;
-    ms.forEach(function (m) { dias += LAST[m] || 0; });
+    var dias = diasDoPeriodo().length;
     function med(u) { return dias > 0 ? (u / dias).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '0,0'; }
     t += '<div class="tile"><div class="label">Média de venda por dia</div><div class="big">' + med(a.u) + '</div>' +
       '<div class="split"><span><i class="dot dp"></i>Di Pietra: <b>' + med(dp.u) + '</b></span><span><i class="dot pa"></i>Paletitas: <b>' + med(pa.u) + '</b></span><span>Unidades por dia, em ' + fmtN(dias) + ' dias</span></div></div>';
@@ -314,7 +337,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     data.forEach(function (d, k) {
       var gx = L + k * gw, cx = gx + gw / 2, x1 = cx - bw - 3, x2 = cx + 3;
       var tip = '<b>' + esc(mesLabel(d.m)) + '</b><div class="r"><span>Di Pietra</span><span>' + fmtN(d.dp) + ' un.</span></div><div class="r"><span>Paletitas</span><span>' + fmtN(d.pa) + ' un.</span></div><div class="r"><span>Total</span><span>' + fmtN(d.dp + d.pa) + ' un.</span></div>';
-      if (st.mes === d.m) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
+      if (st.mes === d.m && !st.dias) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
       s += '<g data-mes="' + d.m + '" data-tip="' + esc(tip) + '" tabindex="0" role="button" style="cursor:pointer" aria-label="' + esc(mesLabel(d.m)) + '">' +
         '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" fill="transparent"/>' +
         bar(x1, d.dp, 'f-dp') + bar(x2, d.pa, 'f-pa') +
@@ -345,7 +368,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     data.forEach(function (d, k) {
       var gx = L + k * gw, cx = gx + gw / 2, x1 = cx - bw - 3, x2 = cx + 3;
       var tip = '<b>' + esc(mesLabel(d.m)) + '</b><div class="r"><span>Di Pietra</span><span>' + f1(d.dp) + ' un./dia</span></div><div class="r"><span>Paletitas</span><span>' + f1(d.pa) + ' un./dia</span></div><div class="r"><span>Total</span><span>' + f1(d.dp + d.pa) + ' un./dia</span></div>';
-      if (st.mes === d.m) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
+      if (st.mes === d.m && !st.dias) s += '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" rx="8" style="fill:var(--wash)"/>';
       s += '<g data-mes="' + d.m + '" data-tip="' + esc(tip) + '" tabindex="0" role="button" style="cursor:pointer" aria-label="' + esc(mesLabel(d.m)) + '">' +
         '<rect x="' + (gx + 6) + '" y="' + T + '" width="' + (gw - 12) + '" height="' + (ph + B - 6) + '" fill="transparent"/>' +
         bar(x1, d.dp, 'f-dp') + bar(x2, d.pa, 'f-pa') +
@@ -389,8 +412,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     }).join('');
   }
   function renderRank() {
-    var ms = st.mes === 'all' ? MESES : [st.mes];
-    rkDias = 0; ms.forEach(function (m) { rkDias += LAST[m] || 0; });
+    rkDias = diasDoPeriodo().length;
     rkMed = st.mm === 'med' && rkDias > 0;
     var all = prodAgg();
     if (rkMed) all.forEach(function (x) { x.v = x.v / rkDias; });
@@ -405,10 +427,8 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   }
 
   function renderGrid() {
-    var meses = st.mes === 'all' ? MESES : [st.mes];
-    var cols = [];
-    meses.forEach(function (m) { for (var i = 1; i <= LAST[m]; i++) cols.push({ m: m, i: i }); });
-    $('gridSub').textContent = 'Quantidade vendida de cada produto em cada dia (unidades) · ' + periodo() + (st.mes === 'all' ? ' · role para o lado para ver todos os dias' : '');
+    var cols = diasDoPeriodo(), varios = mesesDoPeriodo().length > 1;
+    $('gridSub').textContent = 'Quantidade vendida de cada produto em cada dia (unidades) · ' + periodo() + (varios ? ' · role para o lado para ver todos os dias' : '');
     function mkRows(filtro) { return sel().filter(filtro); }
     var list = PRODS.map(function (p) {
       var rr = mkRows(function (r) { return r.p === p; });
@@ -423,7 +443,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
     }).filter(Boolean).sort(function (a, b) { return b.tot - a.tot; });
     function f(v) { return fmtN(v); }
     var h = '<thead><tr><th class="pn">Produto</th>' + cols.map(function (c) {
-      var sub = st.mes === 'all' ? '<small style="display:block;font-weight:400;color:var(--muted);font-size:10.5px">' + NAMES[+c.m.slice(5) - 1].slice(0, 3).toLowerCase() + '</small>' : '';
+      var sub = varios ? '<small style="display:block;font-weight:400;color:var(--muted);font-size:10.5px">' + NAMES[+c.m.slice(5) - 1].slice(0, 3).toLowerCase() + '</small>' : '';
       return '<th>' + c.i + sub + '</th>';
     }).join('') + '<th class="tt">Total</th></tr></thead><tbody>';
     var colTot = cols.map(function () { return 0; }), colG = { 'Di Pietra': cols.map(function () { return 0; }), 'Paletitas': cols.map(function () { return 0; }) }, totG = { 'Di Pietra': 0, 'Paletitas': 0 }, all = 0;
@@ -491,13 +511,23 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   }
 
   // controles
-  var selMes = $('selMes');
   function fillMes() {
-    if (st.mes !== 'all' && MESES.indexOf(st.mes) < 0) st.mes = 'all';
-    selMes.innerHTML = '<option value="all">Todos os meses</option>' + MESES.map(function (m) { return '<option value="' + m + '">' + esc(mesLabel(m)) + '</option>'; }).join('');
-    selMes.value = st.mes;
+    if (st.mes !== 'all' && MESES.indexOf(st.mes) < 0) st.mes = mesFechado();
+    per.desenhar();
   }
-  selMes.addEventListener('change', function () { st.mes = selMes.value; renderAll(); });
+  var per = Soberano.periodo({
+    alvo: $('f-per'),
+    meses: function () { return MESES.map(function (m) { return { v: m, ano: +m.slice(0, 4), mes: +m.slice(5), parcial: m === MESES[MESES.length - 1] && partial(m) }; }); },
+    valor: function () { return st.mes; },
+    mudar: function (v) { st.mes = v; st.dias = null; renderAll(); },
+    atalhos: function () { return [{ v: 'all', nome: 'Todos os meses' }]; },
+    dias: {
+      min: function () { return MESES[0] + '-01'; },
+      max: function () { var u = MESES[MESES.length - 1]; return dia(u, LAST[u]); },
+      valor: function () { return st.dias; },
+      escolher: function (de, ate) { st.dias = [de, ate]; renderAll(); }
+    }
+  });
   function seg(id, key) {
     $(id).addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -510,7 +540,7 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   function pickMes(el) {
     var row = el.closest('[data-mes]'); if (!row) return;
     var m = row.getAttribute('data-mes');
-    st.mes = st.mes === m ? 'all' : m; selMes.value = st.mes; renderAll();
+    st.mes = st.mes === m && !st.dias ? 'all' : m; st.dias = null; per.desenhar(); renderAll();
   }
   $('mesBars').addEventListener('click', function (e) { pickMes(e.target); });
   $('mesBars').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickMes(e.target); } });
@@ -541,9 +571,9 @@ tfoot td { font-weight: 650; border-bottom: 0; }
   window.addEventListener('scroll', function () { tip.style.display = 'none'; }, true);
 
   // ---------- leitura: a copia das 5h no banco; o botao vai ao Google ----------
-  /* os avisos do topo: a paletita que mais e a que menos saiu no último mês */
+  /* os avisos do topo: a paletita que mais e a que menos saiu no último mês fechado */
   function oQueFazer() {
-    var T = Soberano.tema, k = MESES[MESES.length - 1];
+    var T = Soberano.tema, k = mesFechado();
     var l = ROWS.filter(function (r) { return r.m === k && r.g !== 'Di Pietra'; }).sort(function (a, b) { return b.u - a.u; });
     if (l.length < 2) return null;
     var mais = l[0], menos = l[l.length - 1];

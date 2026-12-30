@@ -207,3 +207,7 @@ details p { margin-top: 6px; color: var(--ink2); }
   .tile .big { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+/* 30/12/2026: listas descontadas e mês escolhido na tabela */
+.rk-name small { display: block; color: var(--ink2); font-size: 12px; }
+#tb tr.escolhido td { background: var(--wash); font-weight: 700; }
+#tb td small { font-weight: 400; color: var(--ink2); }

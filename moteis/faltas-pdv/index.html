@@ -16,8 +16,8 @@ h1{margin:0;font-size:22px}h2{margin:0 0 2px;font-size:15px}p{margin:0}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px}
 .meta{display:flex;align-items:center;gap:10px}#live{max-width:44ch;font-size:12px;color:var(--ink2);text-align:right}
 button,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:34px}
-button{cursor:pointer}button:disabled{opacity:.6}
-.controls{display:flex;flex-wrap:wrap;gap:10px 18px}.controls label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+button{cursor:pointer}.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px}.seg button{border:0}button:disabled{opacity:.6}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}.controls label,.controls .ctl{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
 .g2,.g3{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .big{font-size:27px;font-weight:650;line-height:1.2;margin:6px 0}
@@ -48,6 +48,7 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="../../_shared/components/periodo.css">
 </head>
 <body>
 <main class="wrap">
@@ -56,8 +57,8 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
  <div class="meta"><span id="live" role="status"></span><button id="reload" type="button">Atualizar</button></div>
 </header>
 <div class="controls">
- <label>Motel <select id="f-motel"><option value="ALL">Motéis</option><option>Diamond Motel</option><option>Status Motel</option></select></label>
- <label>Mês <select id="f-mes"></select></label>
+ <div class="ctl"><span>Período</span><div id="f-per"></div></div>
+ <div class="ctl"><span>Motel</span><div class="seg" id="f-motel" role="group" aria-label="Motel"><button type="button" data-v="ALL" aria-pressed="true">Os dois</button><button type="button" data-v="Diamond Motel" aria-pressed="false">Diamond</button><button type="button" data-v="Status Motel" aria-pressed="false">Status</button></div></div>
  <label>Grupo <select id="f-grupo"></select></label>
 </div>
 <div class="card alerta so-equipe" id="alerta" hidden></div>
@@ -91,13 +92,14 @@ ul{margin:8px 0 0;padding-left:18px}li{margin-bottom:4px}
 <script>Soberano.planilha.doPortal('moteis/faltas-pdv');</script>
 <script src="moteis-leitura.js"></script>
 <script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/periodo.js"></script>
 <script>Soberano.tema.vestir('moteis');</script>
 <script>
 /* Pagina do artefato do claude.ai (29/12/2026), com uma troca so: a leitura.
    Quem le as abas agora e moteis-leitura.js, da planilha unica dos motéis. */
 var MOTEIS=[{nome:'Diamond Motel'},{nome:'Status Motel'}];
 var DADOS={};
-var st={mes:null,grupo:'ALL',dia:null,motel:'ALL'};
+var st={mes:null,dias:null,grupo:'ALL',dia:null,motel:'ALL'};
 var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var $=function(s){return document.querySelector(s);};
 var brlF=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}), numF=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
@@ -117,25 +119,32 @@ function soma(l){var a={f:0,s:0,fq:0,sq:0,n:0,p:0};l.forEach(function(x){
  var d=x.pdv-x.sis; if(d<0){a.fq-=d;a.f-=d*x.vlr;}else{a.sq+=d;a.s+=d*x.vlr;}});return a;}
 function meses(){return datas().map(function(d){return d.slice(0,7);}).filter(function(k,i,l){return l.indexOf(k)===i;});}
 function nomeMes(k){return MESES[+k.slice(5)-1]+'/'+k.slice(0,4);}
-function doMes(){return datas().filter(function(d){return st.mes==='ALL'||d.slice(0,7)===st.mes;});}
+function doMes(){return datas().filter(function(d){return st.dias?d>=st.dias[0]&&d<=st.dias[1]:st.mes==='ALL'||d.slice(0,7)===st.mes;});}
+function parcial(k){return !Soberano.periodo.mesAcabou(+k.slice(0,4),+k.slice(5));}
+/* abre no último mês fechado; se só houver o mês de agora, nele */
+function mesFechado(){var m=meses(),f=m.filter(function(k){return !parcial(k);});return (f.length?f:m).pop();}
+function noPeriodo(){return st.dias?Soberano.periodo.nome(st.dias[0],st.dias[1],true):nomeMes(st.mes);}
 /* posição: a última contagem do período com pelo menos metade dos produtos conferidos */
 function posicao(){var d=doMes();for(var i=d.length-1;i>=0;i--){if(!incompleta(d[i]))return d[i];}return d[d.length-1];}
 function filtros(){
  if(st.mes!=='ALL'&&meses().indexOf(st.mes)<0)st.mes=null;
- if(!st.mes)st.mes=meses()[meses().length-1];
- $('#f-mes').innerHTML='<option value="ALL">Todos os meses</option>'+meses().map(function(k){return '<option value="'+k+'">'+nomeMes(k)+'</option>';}).join('');
- $('#f-mes').value=st.mes;
+ if(!st.mes)st.mes=mesFechado();
+ per.desenhar();
  var g={};datas().forEach(function(d){DADOS[d].forEach(function(x){g[x.grupo]=1;});});
  if(st.grupo!=='ALL'&&!g[st.grupo])st.grupo='ALL';
  $('#f-grupo').innerHTML='<option value="ALL">Todos os grupos</option>'+Object.keys(g).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
  $('#f-grupo').value=st.grupo;
 }
+/* período sem contagem: só o aviso, sem blocos zerados que pareceriam resultado */
+function semContagem(v){Array.prototype.forEach.call(document.querySelectorAll('main > section.card, main > .g2:not(#saldos)'),function(e){e.style.display=v?'none':'';});if(v)$('#alerta').hidden=true;}
 function render(){
  if(!datas().length){$('#totais').innerHTML='<p class="vazio">Nenhuma contagem na planilha.</p>';return;}
  filtros();
+ if(!doMes().length){$('#totais').innerHTML='<p class="vazio">Nenhuma contagem de '+noPeriodo()+'. Escolha outros dias.</p>';semContagem(true);return;}
+ semContagem(false);
  var ult=posicao(), saldoL=filtra(DADOS[ult]);
  var linhas=[];doMes().forEach(function(d){filtra(DADOS[d]).forEach(function(x){linhas.push(x);});});
- var rotulo=st.mes==='ALL'?'Soma de todos os meses':'Soma das conferências de '+nomeMes(st.mes);
+ var rotulo=st.mes==='ALL'&&!st.dias?'Soma de todos os meses':'Soma das conferências de '+noPeriodo();
 
  function saldo(titulo,campo,extra){
   var l=saldoL.filter(function(x){return x[campo]!==null;});
@@ -198,7 +207,7 @@ function comparar(){
  var r=MOTEIS.map(function(m){var l=[];doMes().forEach(function(d){DADOS[d].forEach(function(x){if(x.motel===m.nome&&(st.grupo==='ALL'||x.grupo===st.grupo))l.push(x);});});
   var s=soma(l);s.nome=m.nome;s.tot=s.f+s.s;s.dif=l.filter(function(x){return conferido(x)&&x.pdv!==x.sis;}).length;s.pct=s.n?s.dif/s.n*100:null;return s;});
  var a=r[0],b=r[1],sem=r.filter(function(x){return !x.n;}),frase;
- $('#sub-cmp').textContent=(st.mes==='ALL'?'Todos os meses':nomeMes(st.mes))+(st.grupo==='ALL'?'':' · '+st.grupo)+'. Discrepância é a soma de faltas e sobras: uma não compensa a outra. Mostra os dois motéis, mesmo com um escolhido no filtro.';
+ $('#sub-cmp').textContent=(st.mes==='ALL'&&!st.dias?'Todos os meses':noPeriodo())+(st.grupo==='ALL'?'':' · '+st.grupo)+'. Discrepância é a soma de faltas e sobras: uma não compensa a outra. Mostra os dois motéis, mesmo com um escolhido no filtro.';
  if(sem.length){frase='<b>Ainda não dá para comparar.</b> '+(sem.length===2?'Nenhum dos motéis tem conferência nesta escolha.':sem[0].nome+' não tem nenhum produto conferido nesta escolha.');}
  else if(Math.abs(a.tot-b.tot)<0.005){frase='<b>Os dois motéis têm o mesmo valor de discrepâncias:</b> '+brl(a.tot)+'.';}
  else{var M=a.tot>b.tot?a:b,m=M===a?b:a;
@@ -239,7 +248,7 @@ function roscas(r){
 
 /* os avisos do topo, do último mês com contagem e dos dois motéis */
 function oQueFazer(){
- var T=Soberano.tema,EQ=Soberano.Portal.equipe,k=meses().pop();if(!k)return null;
+ var T=Soberano.tema,EQ=Soberano.Portal.equipe,k=mesFechado();if(!k)return null;
  var itens={},motel={},n=0,ult=datas().pop();
  datas().filter(function(d){return d.slice(0,7)===k;}).forEach(function(d){DADOS[d].filter(conferido).forEach(function(x){
   n++;var f=x.sis-x.pdv;if(f===0)return;var v=Math.abs(f)*x.vlr;motel[x.motel]=(motel[x.motel]||0)+v;
@@ -270,8 +279,15 @@ async function ler(aoVivo){
  finally{ocupado=false;$('#reload').disabled=false;}
 }
 $('#fresh').textContent='Dados atuais das planilhas do Diamond Motel e do Status Motel';
-$('#f-motel').addEventListener('change',function(e){st.motel=e.target.value;st.dia=null;render();});
-$('#f-mes').addEventListener('change',function(e){st.mes=e.target.value;st.dia=null;render();});
+var per=Soberano.periodo({alvo:$('#f-per'),
+ meses:function(){return meses().map(function(k){return {v:k,ano:+k.slice(0,4),mes:+k.slice(5),parcial:parcial(k)};});},
+ valor:function(){return st.mes;},
+ mudar:function(v){st.mes=v;st.dias=null;st.dia=null;render();},
+ atalhos:function(){return [{v:'ALL',nome:'Todos os meses'}];},
+ dias:{min:function(){return meses()[0]+'-01';},max:function(){return datas().pop();},valor:function(){return st.dias;},
+  escolher:function(de,ate){st.dias=[de,ate];st.dia=null;render();}}});
+$('#f-motel').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;st.motel=b.getAttribute('data-v');st.dia=null;
+ Array.prototype.forEach.call($('#f-motel').children,function(x){x.setAttribute('aria-pressed',String(x===b));});render();});
 $('#f-grupo').addEventListener('change',function(e){st.grupo=e.target.value;render();});
 $('#f-dia').addEventListener('change',function(e){st.dia=e.target.value;render();});
 $('#reload').addEventListener('click',function(){ler(true);});

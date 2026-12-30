@@ -244,6 +244,7 @@ svg .f-buf { fill: var(--s-buf); }
   </header>
 
   <section class="controls" aria-label="Filtros">
+    <div class="ctl" id="ctl-mes"><span>Período</span><div id="f-per"></div></div>
     <div class="ctl"><span>Setor</span>
       <div class="seg" id="f-setor" role="group" aria-label="Setor">
         <button type="button" data-v="ALL">Todos</button>
@@ -253,10 +254,6 @@ svg .f-buf { fill: var(--s-buf); }
     </div>
     <div class="ctl" id="ctl-sub" hidden>
       <div class="seg" id="f-sub" role="group" aria-label="Dentro do setor"></div>
-    </div>
-    <div class="ctl" id="ctl-mes"><span>Período</span>
-      <div class="seg" id="f-mes" role="group" aria-label="Período"></div>
-      <select id="f-mes-sel" aria-label="Escolher um mês"></select>
     </div>
   </section>
 
@@ -360,6 +357,7 @@ svg .f-buf { fill: var(--s-buf); }
 <script src="../../_shared/lib/config-dados.js"></script>
 <script src="consumo-leitura.js"></script>
 <script src="../../_shared/components/tema.js"></script>
+<script src="../../_shared/components/periodo.js"></script>
 <script>Soberano.tema.vestir('consumo');</script>
 <script>
 (function () {
@@ -376,7 +374,7 @@ svg .f-buf { fill: var(--s-buf); }
   // retrato for trocado. SEMLIVE marca que a leitura do Drive já falhou nesta sessão.
   var SNAPD = '';
   var SEMLIVE = false, CHGHEAD = '';
-  var st = { setor: 'ALL', mes: null, item: null };
+  var st = { setor: 'ALL', mes: null, dias: null, item: null };
   var src = { mode: 'snap', at: null };
 
   function $(s) { return document.querySelector(s); }
@@ -499,7 +497,7 @@ svg .f-buf { fill: var(--s-buf); }
   function ensureState() {
     if (!faixa() && !MI[st.mes]) st.mes = lastClosed();
     if (st.mes === 'ACUM' && anoFechado().length < 2) st.mes = lastClosed();
-    if (st.mes === 'ULT3' && MESK.length < 2) st.mes = lastClosed();
+    if (st.mes === 'ULT3' && closedList().length < 3) st.mes = lastClosed();
     var okS = (st.setor === 'ALL' || st.setor === 'COR') ? ['CAFE', 'COZ'] : [st.setor];
     if (!byKey[st.item] || okS.indexOf(byKey[st.item].s) < 0) {
       var best = null, bc = -1;
@@ -510,18 +508,70 @@ svg .f-buf { fill: var(--s-buf); }
 
   function ativos() { return st.setor === 'ALL' ? ['CAFE', 'COZ'] : [st.setor]; }
   function mesesSel() {
+    if (st.dias) return mesesDaFaixa(st.dias);
     if (st.mes === 'ACUM') return anoFechado();
-    if (st.mes === 'ULT3') return MESK.slice(Math.max(0, MESK.length - 3));
+    if (st.mes === 'ULT3') return closedList().slice(-3);   // só meses fechados
     return [st.mes];
   }
   // faixa() = o período escolhido cobre mais de um mês; mesBase() = o último mês dessa faixa.
-  function faixa() { return st.mes === 'ACUM' || st.mes === 'ULT3'; }
+  function faixa() { return !!st.dias || st.mes === 'ACUM' || st.mes === 'ULT3'; }
+
+  /* ---- escolha por dias (30/12/2026) ----
+     INTEIRO são os dados como vieram; CORTE, os mesmos com só os dias escolhidos,
+     remontados a partir das planilhas, para toda conta ser a de sempre. Fora de
+     noCorte() vale sempre o INTEIRO: os blocos que comparam meses não mudam. */
+  var BRUTO = null, INTEIRO = null, CORTE = null;
+  function isoDia(k, j) { return MBYKEY[k][4] + '-' + two(MBYKEY[k][3]) + '-' + two(j + 1); }
+  function mesesDaFaixa(r) { return MESK.filter(function (k) { var m = isoDia(k, 0).slice(0, 7); return m >= r[0].slice(0, 7) && m <= r[1].slice(0, 7); }); }
+  function usar(x) { COR = x.COR; setData(x.D); }
+  function noCorte(fn) { if (!st.dias || !CORTE) return fn(); usar(CORTE); try { return fn(); } finally { usar(INTEIRO); } }
+  function cortar(r) {
+    var C = window.Soberano.consumo, ks = mesesDaFaixa(r), g = { CAFE: {}, COZ: {} };
+    function soma(d) { return d.reduce(function (a, b) { return a + b; }, 0); }
+    function dentro(k, j) { var x = isoDia(k, j); return x >= r[0] && x <= r[1]; }
+    function corta(k, d) { return d.map(function (v, j) { return dentro(k, j) ? v : 0; }); }
+    function itens(k, l) { return l.map(function (t) { return Object.assign({}, t, { d: corta(k, t.d) }); }); }
+    var qtos = {};
+    ks.forEach(function (k) {
+      var ate = INTEIRO.D.meses.filter(function (m) { return m.k === k; })[0].ate, a = BRUTO.cafe[k], z = BRUTO.coz[k], n = 0;
+      for (var j = 0; j < ate; j++) if (dentro(k, j)) n++;
+      qtos[k] = n;
+      if (a) { var p = corta(k, a.pax.dia); g.CAFE[k] = { any: a.any, items: itens(k, a.items), pax: { total: soma(p), dia: p }, cz: null }; }
+      if (z) {
+        var it = itens(k, z.items), c = z.cz;
+        g.COZ[k] = { any: z.any, items: it, pax: z.pax, cz: null };
+        if (c) {
+          /* A planilha soma 20% de extras ao total de pessoas do mês e um número fixo de
+             funcionários. Aqui vale a mesma regra: os extras na mesma proporção, e os
+             funcionários pela parte do mês escolhida. */
+          var d = corta(k, c.d), extra = soma(c.d) > 0 ? c.pax / soma(c.d) : 1;
+          g.COZ[k].cz = { d: d, pax: Math.round(soma(d) * extra), func: Math.round(c.func * n / (ate || 1)), cpp: c.cpp,
+            custo: it.reduce(function (t, x) { return t + soma(x.d) * x.p; }, 0) };
+        }
+      }
+    });
+    var buf = BRUTO.buf.map(function (t) {
+      var m = {}; Object.keys(t.m).forEach(function (k) { if (ks.indexOf(k) >= 0) m[k] = { p: t.m[k].p, d: corta(k, t.m[k].d) }; });
+      return Object.assign({}, t, { m: m });
+    });
+    var D2 = C._buildData(g.CAFE, g.COZ, buf);
+    D2.meses.forEach(function (m) { m.ate = qtos[m.k]; m.parcial = false; });
+    var cor = INTEIRO.COR.filter(function (m) { return ks.indexOf(m.k) >= 0; }).map(function (m) {
+      var d = m.d.map(function (x, j) { return dentro(m.k, j) ? x : [0, 0, 0, 0, 0, 0]; });
+      function col(i) { return d.reduce(function (t, x) { return t + x[i]; }, 0); }
+      return Object.assign({}, m, { d: d, pax: col(0), kg: [col(1), col(2), col(3), col(4)], custo: col(5) });
+    });
+    return { D: D2, COR: cor };
+  }
+  function escolherMes(v) { st.dias = null; CORTE = null; st.mes = v; st.mesTocado = true; renderAll(); }
+  function escolherDias(de, ate) { st.dias = [de, ate]; st.mesTocado = true; CORTE = cortar(st.dias); renderAll(); }
   function mesBase() { var M = mesesSel(); return M[M.length - 1]; }
   function sumC(A, M) { var t = 0; A.forEach(function (s) { M.forEach(function (k) { t += CSM[s][k]; }); }); return t; }
   function dias(M) { return M.reduce(function (a, k) { return a + MI[k].ate; }, 0); }
   function czVal(M) { var n = 0, dn = 0; M.forEach(function (k) { var c = D.cz && D.cz[k]; if (c && c.pax > 0 && c.custo > 0) { n += c.custo + bufCost(k); dn += c.pax + c.func; } }); return dn > 0 ? n / dn : 0; }
   function paxOf(k) { var c = corM(k); return c && c.pax > 0 ? c.pax : D.pax[k].total; }
   function periodoNome() {
+    if (st.dias) return window.Soberano.periodo.nome(st.dias[0], st.dias[1]);
     if (st.mes === 'ACUM') return rangeLong();
     if (st.mes === 'ULT3') { var M = mesesSel(); return 'Últimos ' + M.length + ' meses (' + MI[M[0]].nome.toLowerCase() + ' a ' + MI[M[M.length - 1]].nome.toLowerCase() + ')'; }
     return MI[st.mes].nome + (MI[st.mes].parcial ? ' (dias 1 a ' + MI[st.mes].ate + ')' : '');
@@ -658,8 +708,8 @@ svg .f-buf { fill: var(--s-buf); }
       }
       r.addEventListener('pointermove', function (e) { showTip(html(), e.clientX, e.clientY); });
       r.addEventListener('pointerleave', hideTip);
-      r.addEventListener('click', function () { st.mes = k; hideTip(); renderAll(); });
-      r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.mes = k; renderAll(); } });
+      r.addEventListener('click', function () { hideTip(); escolherMes(k); });
+      r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolherMes(k); } });
     });
   }
 
@@ -710,11 +760,13 @@ svg .f-buf { fill: var(--s-buf); }
 
   // ---------- custo por dia ----------
   function dayModel() {
-    var A = ativos(), M = mesesSel(), one = M.length === 1, N = one ? MI[M[0]].ate : 31, out = {};
+    var A = ativos(), M = mesesSel(), one = M.length === 1 || !!st.dias, L = [], N, out = {};
+    if (one) M.forEach(function (k) { for (var j = 0; j < 31; j++) { if (st.dias ? isoDia(k, j) >= st.dias[0] && isoDia(k, j) <= st.dias[1] && j < MI[k].dias : j < MI[k].ate) L.push({ k: k, j: j }); } });
+    N = one ? L.length : 31;
     A.forEach(function (s) {
       var arr = [];
       for (var j = 0; j < N; j++) {
-        if (one) arr.push(costDay[s][M[0]][j]);
+        if (one) arr.push(costDay[s][L[j].k][L[j].j]);
         else {
           var sum = 0, c = 0;
           M.forEach(function (k) { if (j < MI[k].dias) { sum += costDay[s][k][j]; c++; } });
@@ -723,17 +775,17 @@ svg .f-buf { fill: var(--s-buf); }
       }
       out[s] = arr;
     });
-    return { A: A, M: M, one: one, N: N, v: out };
+    return { A: A, M: M, one: one, L: L, N: N, v: out };
   }
   function dayLabel(dm, j) { return dm.one ? (j + 1) + ' de ' + MI[dm.M[0]].nome.toLowerCase() : 'Dia ' + (j + 1) + ' (média de ' + rangeLower() + ')'; }
   function paxCols(dm) {
     if (!dm.one) return [];
     if (st.setor === 'ALL') return [['CAFE', 'PAX Café'], ['COZ', 'PAX Cozinha']];
-    if (st.setor === 'COZ' || st.setor === 'BUF') { var z = D.czd && D.czd[dm.M[0]]; return z && z.some(function (x) { return x > 0; }) ? [[st.setor, 'PAX']] : []; }
-    return paxOf(dm.M[0]) > 0 ? [['CAFE', 'PAX']] : [];
+    if (st.setor === 'COZ' || st.setor === 'BUF') { return dm.M.some(function (k) { var z = D.czd && D.czd[k]; return z && z.some(function (x) { return x > 0; }); }) ? [[st.setor, 'PAX']] : []; }
+    return dm.M.some(function (k) { return paxOf(k) > 0; }) ? [['CAFE', 'PAX']] : [];
   }
-  function paxSec(dm, s, j) {
-    var k = dm.M[0];
+  function paxSec(dm, s, i) {
+    var k = dm.L[i].k, j = dm.L[i].j;
     if (s === 'COZ' || s === 'BUF') { var z = D.czd && D.czd[k]; return z ? z[j] || 0 : 0; }
     if (paxOf(k) <= 0) return 0;
     var c = corM(k);
@@ -742,7 +794,7 @@ svg .f-buf { fill: var(--s-buf); }
   }
   function renderDia() {
     var dm = dayModel(), A = dm.A, N = dm.N;
-    $('#sub-dia').textContent = setorNome() + ' · ' + (dm.one ? periodoNome() : 'média por dia do mês, de ' + rangeLower());
+    $('#sub-dia').textContent = setorNome() + ' · ' + (dm.one ? periodoNome() : 'média por dia do mês · ' + periodoNome());
     var pc = paxCols(dm), hasP = {}, k0 = dm.M[0];
     pc.forEach(function (p) { hasP[p[0]] = p[1]; });
     // A tabela dia a dia saiu do painel; aqui ficou só o texto do cartão. O gráfico é o renderDiaSum.
@@ -772,7 +824,7 @@ svg .f-buf { fill: var(--s-buf); }
     }).join('');
     $('#tb-top').innerHTML = '<table><thead><tr><th>Item</th><th>Grupo</th><th class="num">Quantidade</th><th class="num">Custo</th><th class="num">% do total</th></tr></thead><tbody>' + html + '</tbody></table>';
     Array.prototype.forEach.call($('#tb-top').querySelectorAll('tr.pick'), function (tr) {
-      function go() { st.item = tr.getAttribute('data-key'); var sl = $('#item-sel'); if (sl) sl.value = st.item; renderTop(); renderItem(); }
+      function go() { st.item = tr.getAttribute('data-key'); var sl = $('#item-sel'); if (sl) sl.value = st.item; noCorte(renderTop); renderItem(); }
       tr.addEventListener('click', go);
       tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
@@ -849,20 +901,31 @@ svg .f-buf { fill: var(--s-buf); }
   // ---------- variações set -> out ----------
   function renderChg() {
     var A = ativos(), card = $('#chg').closest('.card');
-    // Segue o período escolhido: compara o mês da seleção com o mês de antes dele.
-    var kb = faixa() ? mesBase() : st.mes, ib = MESK.indexOf(kb), ka = ib > 0 ? MESK[ib - 1] : null;
-    if (!ka) { card.hidden = true; return; }
+    // Segue o período escolhido: compara o mês da seleção com o mês de antes dele e, com
+    // dias escolhidos, com os mesmos dias do mês de antes.
+    var deQ, paraQ, ate = 0, custoA, custoB;
+    if (st.dias) {
+      var ra = window.Soberano.periodo.mesmosDias(st.dias, -1);
+      if (ra[0] < isoDia(MESK[0], 0)) { card.hidden = true; CHGHEAD = ''; return; }
+      deQ = window.Soberano.periodo.nome(ra[0], ra[1]); paraQ = periodoNome();
+      var custoEm = function (it, r) { return mesesDaFaixa(r).reduce(function (t, k) { var x = it.m[k], q = 0; for (var j = 0; j < 31; j++) { var i = isoDia(k, j); if (i >= r[0] && i <= r[1]) q += x.d[j] || 0; } return t + q * x.p; }, 0); };
+      custoA = function (it) { return custoEm(it, ra); }; custoB = function (it) { return custoEm(it, st.dias); };
+    } else {
+      var kb = faixa() ? mesBase() : st.mes, ib = MESK.indexOf(kb), ka = ib > 0 ? MESK[ib - 1] : null;
+      if (!ka) { card.hidden = true; CHGHEAD = ''; return; }
+      // Mês pela metade compara só os mesmos dias do mês anterior, senão a queda é falsa.
+      ate = MI[kb].parcial ? MI[kb].ate : 0; deQ = MI[ka].nome.toLowerCase(); paraQ = MI[kb].nome.toLowerCase();
+      var custoAte = function (it, k, lim) { var x = it.m[k]; if (!lim) return x.c; var q = 0; for (var j = 0; j < lim && j < 31; j++) q += x.d[j] || 0; return q * x.p; };
+      custoA = function (it) { return custoAte(it, ka, ate); }; custoB = function (it) { return custoAte(it, kb, 0); };
+    }
     card.hidden = false;
-    // Mês pela metade compara só os mesmos dias do mês anterior, senão a queda é falsa.
-    var ate = MI[kb].parcial ? MI[kb].ate : 0;
-    function custoAte(it, k, lim) { var x = it.m[k]; if (!lim) return x.c; var q = 0; for (var j = 0; j < lim && j < 31; j++) q += x.d[j] || 0; return q * x.p; }
-    $('#chg-title').firstChild.nodeValue = 'O que mudou de ' + MI[ka].nome.toLowerCase() + ' para ' + MI[kb].nome.toLowerCase() + ' ';
-    $('#sub-chg').textContent = setorNome() + ' · variação do custo por item' + (ate ? ', comparando os mesmos dias 1 a ' + ate + ' dos dois meses.' : ', de um mês para o outro.');
+    $('#chg-title').firstChild.nodeValue = 'O que mudou de ' + deQ + ' para ' + paraQ + ' ';
+    $('#sub-chg').textContent = setorNome() + ' · variação do custo por item' + (ate ? ', comparando os mesmos dias 1 a ' + ate + ' dos dois meses.' : st.dias ? ', nos mesmos dias dos dois meses.' : ', de um mês para o outro.');
     var l = [];
-    ITEMS.forEach(function (it) { if (A.indexOf(it.s) >= 0) { var va = custoAte(it, ka, ate), vb = custoAte(it, kb, 0); l.push({ it: it, a: va, b: vb, d: vb - va }); } });
+    ITEMS.forEach(function (it) { if (A.indexOf(it.s) >= 0) { var va = custoA(it), vb = custoB(it); l.push({ it: it, a: va, b: vb, d: vb - va }); } });
     var sa = 0, sb = 0;
     l.forEach(function (x) { sa += x.a; sb += x.b; });
-    CHGHEAD = (sb >= sa ? 'O custo subiu ' : 'O custo caiu ') + brl0(Math.abs(sb - sa)) + ' de ' + MI[ka].nome.toLowerCase() + ' para ' + MI[kb].nome.toLowerCase() + (ate ? ', nos mesmos dias 1 a ' + ate + '.' : '.');
+    CHGHEAD = (sb >= sa ? 'O custo subiu ' : 'O custo caiu ') + brl0(Math.abs(sb - sa)) + ' de ' + deQ + ' para ' + paraQ + (ate ? ', nos mesmos dias 1 a ' + ate + '.' : '.');
     var up = l.filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 10);
     var dn = l.filter(function (x) { return x.d < 0; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 10);
     function li(x) {
@@ -942,15 +1005,31 @@ svg .f-buf { fill: var(--s-buf); }
   }
   function syncButtons() {
     Array.prototype.forEach.call(document.querySelectorAll('#f-setor button'), function (b) { var v = b.getAttribute('data-v'); b.setAttribute('aria-pressed', String(v === st.setor || (v === 'CAFE' && st.setor === 'COR') || (v === 'COZ' && st.setor === 'BUF'))); });
-    Array.prototype.forEach.call(document.querySelectorAll('#f-mes button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === st.mes)); });
-    var sel = document.getElementById('f-mes-sel');
-    if (sel) { var marcado = !!document.querySelector('#f-mes button[aria-pressed="true"]'); sel.value = (marcado || faixa()) ? '' : st.mes; }
+    per.desenhar();
     renderSubFiltro();
   }
   document.getElementById('f-setor').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.setor = b.getAttribute('data-v'); renderAll(); });
   document.getElementById('f-sub').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var v = b.getAttribute('data-v'); st.setor = (st.setor === v) ? (v === 'COR' ? 'CAFE' : 'COZ') : v; renderAll(); });
-  document.getElementById('f-mes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.mes = b.getAttribute('data-v'); st.mesTocado = true; renderAll(); });
-  document.getElementById('f-mes-sel').addEventListener('change', function () { if (!this.value) return; st.mes = this.value; st.mesTocado = true; renderAll(); });
+  var per = window.Soberano.periodo({
+    alvo: document.getElementById('f-per'),
+    meses: function () { return (MESK || []).map(function (k) { return { v: k, ano: MI[k].ano, mes: MBYKEY[k][3], parcial: MI[k].parcial }; }); },
+    valor: function () { return st.mes; },
+    mudar: escolherMes,
+    atalhos: function () {
+      var u = MESK[MESK.length - 1], l = [];
+      if (MI[u].parcial) l.push({ v: u, nome: 'Este mês' });
+      l.push({ v: lastClosed(), nome: 'Último fechado' });
+      if (closedList().length > 2) l.push({ v: 'ULT3', nome: 'Últimos 3 meses' });
+      if (anoFechado().length > 1) l.push({ v: 'ACUM', nome: 'Ano todo' });
+      return l;
+    },
+    dias: {
+      min: function () { return isoDia(MESK[0], 0); },
+      max: function () { var u = MESK[MESK.length - 1]; return isoDia(u, MI[u].ate - 1); },
+      valor: function () { return st.dias; },
+      escolher: escolherDias
+    }
+  });
 
   function applyView() {
     var isCor = st.setor === 'COR';
@@ -1086,15 +1165,15 @@ svg .f-buf { fill: var(--s-buf); }
         g += '<rect class="hit" data-s="' + s + '" data-j="' + j + '" x="' + (m.l + slot * j + si * hw) + '" y="' + m.t + '" width="' + hw + '" height="' + ph + '"/>';
       });
       lab.forEach(function (L) { g += '<text class="val" font-size="10" x="' + L.x + '" y="' + L.y + '" text-anchor="middle">' + L.t + '</text>'; });
-      g += '<text class="ax" x="' + cx + '" y="' + (hh - 7) + '" text-anchor="middle">' + (j + 1) + '</text>';
+      g += '<text class="ax" x="' + cx + '" y="' + (hh - 7) + '" text-anchor="middle">' + (dm.L[j].j + 1) + (dm.M.length > 1 && (!j || !dm.L[j].j) ? '/' + mnum(dm.L[j].k) : '') + '</text>';
     }
     el.innerHTML = '<div class="legend">' + S.map(function (s) { return '<span><i class="sw c-' + SET[s].k + '"></i>' + SET[s].nome + '</span>'; }).join('') +
-      '</div><div style="overflow-x:auto"><svg viewBox="0 0 ' + w + ' ' + hh + '" width="' + w + '" height="' + hh + '" style="display:block" role="img" aria-label="Custo por pessoa em cada dia de ' + esc(MI[k0].nome.toLowerCase()) + '">' + g + '</svg></div>' +
+      '</div><div style="overflow-x:auto"><svg viewBox="0 0 ' + w + ' ' + hh + '" width="' + w + '" height="' + hh + '" style="display:block" role="img" aria-label="Custo por pessoa em cada dia, ' + esc(periodoNome()) + '">' + g + '</svg></div>' +
       '<p class="sub dnote">Custo por pessoa em cada dia, em reais, com o valor no topo de cada barra. Passe o mouse sobre uma barra para ver o valor com centavos, o custo total e os PAX.</p>';
     Array.prototype.forEach.call(el.querySelectorAll('.hit'), function (b) {
       var s = b.getAttribute('data-s'), j = +b.getAttribute('data-j'), d = data[s][j];
       b.addEventListener('pointermove', function (e) {
-        var t = '<div class="t"><b>' + SET[s].nome + ' · ' + (j + 1) + ' de ' + MI[k0].nome.toLowerCase() + '</b></div>';
+        var t = '<div class="t"><b>' + SET[s].nome + ' · ' + (dm.L[j].j + 1) + ' de ' + MI[dm.L[j].k].nome.toLowerCase() + '</b></div>';
         if (d.px > 0) t += row('Custo por pessoa', brl2(d.pp)) + row('Custo total', brl0(d.dc)) + row('PAX', nf0.format(d.px));
         else t += row('Custo total', brl0(d.dc)) + '<div class="n">Sem PAX lançado neste dia.</div>';
         showTip(t, e.clientX, e.clientY);
@@ -1110,7 +1189,7 @@ svg .f-buf { fill: var(--s-buf); }
       var last = -1;
       for (var j = dm.N - 1; j >= 0 && last < 0; j--) if (A.some(function (s) { return dm.v[s][j] > 0; })) last = j;
       if (last < 0) { el.innerHTML = '<div class="dh">Nenhum dia lançado neste mês.</div>'; return; }
-      head = 'Último dia lançado: ' + (last + 1) + ' de ' + MI[k0].nome.toLowerCase();
+      head = 'Último dia lançado: ' + (dm.L[last].j + 1) + ' de ' + MI[dm.L[last].k].nome.toLowerCase();
       var pc = paxCols(dm), hasP = {}; pc.forEach(function (p) { hasP[p[0]] = 1; });
       items = A.map(function (s) {
         var v = dm.v[s][last], ex = '';
@@ -1244,6 +1323,7 @@ svg .f-buf { fill: var(--s-buf); }
     if (b.getAttribute('data-more') === 'buf') { bufAll = !bufAll; renderBuffet(); }
   });
 
+  function noPeriodo(o) { var x = isoDia(o.mes, o.dia - 1); return !st.dias || (x >= st.dias[0] && x <= st.dias[1]); }
   function heads() {
     var A = ativos(), M = mesesSel(), tot = sumC(A, M), nd = dias(M), one = M.length === 1;
     var H = {};
@@ -1258,7 +1338,7 @@ svg .f-buf { fill: var(--s-buf); }
       H.mensal = MI[mx].nome + ' é o mês de maior custo: ' + brl0(sumC(A, [mx])) + '.';
       H.resumo = 'Total dos meses fechados: ' + brl0(c.reduce(function (a, k) { return a + sumC(A, [k]); }, 0)) + '.';
     }
-    var MS = M, O = OUT.filter(function (o) { return (st.setor === 'BUF' ? (o.s === 'COZ' && BUFN[o.n]) : (st.setor === 'ALL' || o.s === st.setor)) && MS.indexOf(o.mes) >= 0 && !CONF[confKey(o)]; });
+    var MS = M, O = OUT.filter(function (o) { return (st.setor === 'BUF' ? (o.s === 'COZ' && BUFN[o.n]) : (st.setor === 'ALL' || o.s === st.setor)) && MS.indexOf(o.mes) >= 0 && noPeriodo(o) && !CONF[confKey(o)]; });
     H.out = O.length ? O.length + ' lançamento' + (O.length > 1 ? 's' : '') + ' a conferir, somando ' + brl0(O.reduce(function (a, o) { return a + o.imp; }, 0)) + ' acima do normal.' : 'Nada acima do normal neste período.';
     var it = ITEMS.filter(function (i) { return A.indexOf(i.s) >= 0; }).map(function (i) { return { n: i.nome, v: M.reduce(function (a, k) { return a + i.m[k].c; }, 0) }; }).sort(function (a, b) { return b.v - a.v; });
     if (it.length && tot > 0) H.top = it[0].n + ' lidera: ' + brl0(it[0].v) + ' (' + nf0.format(it[0].v / tot * 100) + '% do custo).';
@@ -1273,6 +1353,7 @@ svg .f-buf { fill: var(--s-buf); }
   }
   function decorate() {
     var H = heads(), k = $('#kpis');
+    if (st.dias) { var HC = noCorte(heads); H.kpi = HC.kpi; H.top = HC.top; }
     var hk = document.getElementById('hl-kpi');
     if (!hk) { hk = document.createElement('p'); hk.id = 'hl-kpi'; hk.className = 'hl hl-top'; k.parentNode.insertBefore(hk, k); }
     hk.textContent = H.kpi;
@@ -1322,21 +1403,10 @@ svg .f-buf { fill: var(--s-buf); }
       var sb = document.getElementById('subtitle');
       if (sb) sb.textContent = sb.textContent.replace(/^.*? · /, (st.setor === 'ALL' ? 'Café da manhã e Cozinha' : SET[st.setor].nome) + ' · ');
     } catch (e) { }
-    renderKpis(); renderMensal(); renderGrupo(); renderDia(); renderTop(); renderItem(); renderChg();
+    noCorte(function () { renderKpis(); renderGrupo(); renderDia(); renderTop(); });
+    renderMensal(); renderItem(); renderChg();
     try { renderPaxMes(); renderBuffet(); } catch (e) { }
     try { decorate(); } catch (e) { }
-  }
-  // Período em atalhos, para a lista não crescer quando o painel tiver dois anos de mês a mês.
-  // O que não é atalho sai da lista suspensa ao lado, que mostra o ano junto do mês.
-  function renderMonthButtons() {
-    var last = MESK[MESK.length - 1], prev = MESK.length > 1 ? MESK[MESK.length - 2] : null, h = '';
-    h += '<button type="button" data-v="' + last + '">Este mês</button>';
-    if (prev) h += '<button type="button" data-v="' + prev + '">Mês passado</button>';
-    if (MESK.length > 2) h += '<button type="button" data-v="ULT3">Últimos 3 meses</button>';
-    if (anoFechado().length > 1) h += '<button type="button" data-v="ACUM">Ano todo</button>';
-    $('#f-mes').innerHTML = h;
-    var sel = $('#f-mes-sel');
-    if (sel) sel.innerHTML = '<option value="">Escolher um mês…</option>' + MESK.map(function (k) { return '<option value="' + k + '">' + mesAno(k) + (MI[k].parcial ? ' (1–' + MI[k].ate + ')' : '') + '</option>'; }).join('');
   }
   function two(n) { return String(n).padStart(2, '0'); }
   function mesAno(k) { return MI[k].nome.replace(/\/\d+$/, '') + ' de ' + MI[k].ano; }
@@ -1351,7 +1421,8 @@ svg .f-buf { fill: var(--s-buf); }
       : 'Ainda lendo as planilhas.';
   }
   function applyData(d) {
-    setData(d); if (!st.mesTocado) st.mes = lastClosed(); ensureState(); renderMonthButtons(); buildSelect(); renderResumo(); renderNotes(); renderMeta(); renderAll(); renderCor();
+    INTEIRO = { D: d, COR: COR }; if (st.dias) CORTE = cortar(st.dias);
+    setData(d); if (!st.mesTocado) st.mes = lastClosed(); ensureState(); buildSelect(); renderResumo(); renderNotes(); renderMeta(); renderAll(); renderCor();
     Soberano.tema.avisos(oQueFazer());
   }
   /* Os avisos do topo, do ultimo mes fechado: o item que mais encareceu a conta
@@ -1555,7 +1626,7 @@ svg .f-buf { fill: var(--s-buf); }
       }).join('') + '</tbody></table>';
   }
   function renderOut() {
-    var MS = mesesSel(), O = OUT.filter(function (o) { return (st.setor === 'BUF' ? (o.s === 'COZ' && BUFN[o.n]) : (st.setor === 'ALL' || o.s === st.setor)) && MS.indexOf(o.mes) >= 0; }), box = $('#tb-out');
+    var MS = mesesSel(), O = OUT.filter(function (o) { return (st.setor === 'BUF' ? (o.s === 'COZ' && BUFN[o.n]) : (st.setor === 'ALL' || o.s === st.setor)) && MS.indexOf(o.mes) >= 0 && noPeriodo(o); }), box = $('#tb-out');
     var pend = O.filter(function (o) { return !CONF[confKey(o)]; }).sort(function (a, b) { return b.imp - a.imp; });
     var done = O.filter(function (o) { return CONF[confKey(o)]; }).sort(function (a, b) { return b.imp - a.imp; });
     var where = confMode === 'db' ? 'A marcação fica salva no painel.' : confMode === 'local' ? 'A marcação fica salva só neste navegador, então outras pessoas não veem o que você marcou.' : '';
@@ -1619,6 +1690,7 @@ svg .f-buf { fill: var(--s-buf); }
     if (g.buf.length) { try { bfi = C._parseBuf(g.buf, avisos); } catch (e) { bfi = []; BUFFAIL = bufErr(e); } }
     var D2 = C._buildData(g.cafe, g.coz, bfi);
     corSetData(C._parseCor(g.cor));
+    BRUTO = { cafe: g.cafe, coz: g.coz, buf: bfi };
     return D2;
   }
   async function loadLive(aoVivo) {
@@ -1656,7 +1728,7 @@ svg .f-buf { fill: var(--s-buf); }
       ' as ' + two(d.getHours()) + ':' + two(d.getMinutes()) + '.';
   }
 
-  if ($('#item-sel')) $('#item-sel').addEventListener('change', function () { st.item = this.value; renderTop(); renderItem(); });
+  if ($('#item-sel')) $('#item-sel').addEventListener('change', function () { st.item = this.value; noCorte(renderTop); renderItem(); });
   initConf();
   $('#live').textContent = 'Carregando...';
   $('#refresh').addEventListener('click', function () { loadLive(true); });
@@ -1668,7 +1740,7 @@ svg .f-buf { fill: var(--s-buf); }
   function onResize() {
     var w = document.getElementById('app').clientWidth;
     if (w === lastW) return; lastW = w;
-    clearTimeout(timer); timer = setTimeout(function () { hideTip(); if (st.setor === 'COR') renderCor(); else { renderMensal(); renderGrupo(); renderDia(); renderItem(); } }, 120);
+    clearTimeout(timer); timer = setTimeout(function () { hideTip(); if (st.setor === 'COR') renderCor(); else { renderMensal(); noCorte(function () { renderGrupo(); renderDia(); }); renderItem(); } }, 120);
   }
   lastW = document.getElementById('app').clientWidth;
   window.addEventListener('resize', onResize);
@@ -1734,5 +1806,6 @@ body{background:#EAF0F5;overflow-x:hidden}
 </style>
 <!-- O tema vem por último, para valer sobre o #redesign. -->
 <link rel="stylesheet" href="../../_shared/components/tema.css">
+<link rel="stylesheet" href="../../_shared/components/periodo.css">
 </body>
 </html>
