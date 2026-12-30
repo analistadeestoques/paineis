@@ -3,3 +3,5 @@
 .mt-pizza-svg .dia{fill:#2f5da8}.mt-pizza-svg .sta{fill:#a8325a}
 .mt-torres .dia{background:#2f5da8}.mt-torres .sta{background:#a8325a}
 .mt-media .dia{color:#2f5da8}.mt-media .sta{color:#a8325a}
+.mt-motel.partida .mt-explica{margin-bottom:14px}
+@media(min-width:861px){.mt-placar.par:not(.um){grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -8,6 +8,9 @@
 (function (S) {
   'use strict';
   var T = S.tema, P = S.periodo, F = S.faltasMoteis, MOT = ['Diamond Motel', 'Status Motel'];
+  /* Contagens em que o saldo foi ajustado e subiu zerado de propósito (18/12/2026, confirmado pelo
+     usuário): são o ponto de partida. Aparecem na tabela, mas não contam como resultado nem na média. */
+  var PARTIDA = ['2026-12-18'];
   var $ = function (s) { return document.querySelector(s); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; if (t === 'button') e.type = 'button'; return e; }
   function rs(v) { return (Math.abs(v) < .005 ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' '); }
@@ -23,12 +26,16 @@
     function datas() { return Object.keys(D).sort(); }
     function meses() { return datas().map(function (d) { return d.slice(0, 7); }).filter(function (k, i, l) { return l.indexOf(k) === i; }); }
     function parcial(k) { return !P.mesAcabou(+k.slice(0, 4), +k.slice(5)); }
-    function doPeriodo() { return datas().filter(function (d) { return st.dias ? d >= st.dias[0] && d <= st.dias[1] : st.mes === 'ALL' || d.slice(0, 7) === st.mes; }); }
+    function todas() { return datas().filter(function (d) { return st.dias ? d >= st.dias[0] && d <= st.dias[1] : st.mes === 'ALL' || d.slice(0, 7) === st.mes; }); }
+    /* o último mês fechado que tem resultado; mês só com a contagem de partida fica para o fim da fila */
+    function mesFechado() { var ks = meses(), r = ks.filter(function (k) { return datas().some(function (d) { return d.slice(0, 7) === k && vale(d); }); }), f = r.filter(function (k) { return !parcial(k); }); return (f.length ? f : r.length ? r : ks).pop(); }
+    function vale(d) { return PARTIDA.indexOf(d) < 0; }
+    function doPeriodo() { return todas().filter(vale); }
     function moteis() { return st.motel ? [st.motel] : MOT; }
     function linhas(ds, m) { return ds.reduce(function (l, d) { return l.concat(D[d].filter(function (x) { return x.motel === m; })); }, []); }
     /* a última contagem do período com pelo menos metade dos produtos de algum motel conferidos */
     function incompleta(d) { return !moteis().some(function (m) { var l = linhas([d], m); return l.length && l.filter(F.conferido).length >= l.length / 2; }); }
-    function posicao() { var l = doPeriodo(); if (st.dia && l.indexOf(st.dia) >= 0) return st.dia; return l.filter(function (d) { return !incompleta(d); }).pop() || l[l.length - 1]; }
+    function posicao() { var l = todas(); if (st.dia && l.indexOf(st.dia) >= 0) return st.dia; return l.filter(function (d) { return !incompleta(d); }).pop() || l[l.length - 1]; }
     function doGrupo(ds, m) { return linhas(ds, m).filter(function (x) { return !st.g || x.grupo === st.g; }); }
     function secao(t, sub) { var s = el('section', 'vd-cartao'), c = el('header', 'vd-cab'), x = el('div'); x.append(el('h2', '', t)); if (sub) x.append(el('p', '', sub)); c.append(x); s.append(c); s.cab = c; return s; }
     function img(o) { var i = new Image(); i.alt = ''; i.src = cfg.objetos + o + '.webp'; return i; }
@@ -39,11 +46,13 @@
       moteis().forEach(function (m) {
         var l = doGrupo(ds, m), a = F.soma(l), alm = D[pos].filter(function (x) { return x.motel === m && x.alm !== null && (!st.g || x.grupo === st.g); }), dif = a.cf + a.cs, c = el('section', 'vd-cartao mt-motel ' + (!a.n ? 'nada' : dif ? 'dif' : 'ok'));
         c.append(img('chave'), el('span', 'vd-rotulo ' + (m === MOT[0] ? 'dia' : 'sta'), m));
+        if (!ds.length) { c.className = 'vd-cartao mt-motel partida'; c.append(el('strong', 'mt-estado', 'Saldo ajustado'), el('p', 'mt-explica', 'Ponto de partida em ' + data(pos) + '. As faltas aparecem a partir da próxima contagem.')); if (alm.length) c.append(almox()); g.append(c); return; }
         c.append(el('strong', 'mt-estado', !a.n ? 'Ainda não conferido' : !dif ? 'Tudo bateu' : a.f >= a.s ? 'Faltaram ' + rs(a.f - a.s) : 'Sobraram ' + rs(a.s - a.f)));
         c.append(el('p', 'mt-explica', !a.n ? 'PDV ou Sismotel ainda em branco.' : !dif ? 'PDV e Sismotel iguais nos ' + a.n + ' produtos conferidos.' : 'Faltou ' + rs(a.f) + ' e sobrou ' + rs(a.s) + '. Diferença em ' + dif + ' de ' + a.n + ' conferidos.'));
         var pend = l.filter(function (x) { return (x.pdv === null) !== (x.sis === null); }).length, partes = [['ok', a.c0, 'bateram'], ['falta', a.cf, 'com falta'], ['sobra', a.cs, 'com sobra'], ['pend', pend, 'sem conferir']].filter(function (x) { return x[1]; });
         var b = el('div', 'mt-medida'), u = el('ul', 'mt-legenda'); partes.forEach(function (x) { var i = el('i', x[0]), li = el('li'); i.style.flexGrow = x[1]; b.append(i); li.append(el('i', x[0]), el('b', '', String(x[1])), ' ' + x[2]); u.append(li); }); c.append(b, u);
-        c.append(el('p', 'mt-alm so-equipe', 'No almoxarifado: ' + rs(soma(alm, function (x) { return x.alm * x.vlr; })) + ' em ' + data(pos)));
+        c.append(almox());
+        function almox() { return el('p', 'mt-alm so-equipe', 'No almoxarifado: ' + rs(soma(alm, function (x) { return x.alm * x.vlr; })) + ' em ' + data(pos)); }
         g.append(c);
       });
       return g;
@@ -89,20 +98,20 @@
       if (t >= .005) esq.append(el('h3', '', falta ? 'De tudo o que faltou' : 'De tudo o que sobrou')); if (t !== null) { esq.insertAdjacentHTML('beforeend', S.pizza(t >= .005 ? pa : null, ['dia', 'Diamond'], ['sta', 'Status'])); g.append(esq); } else g.className += ' so-meses';
       if (t >= .005) { var lg = el('div', 'mt-fatias'); [[A, pa, 'dia'], [B, 1 - pa, 'sta']].forEach(function (x) { var d = el('span', x[2]); d.append(el('b', '', curto(x[0]))); lg.append(d); }); esq.append(lg); }
       /* mês sem conferência dos dois não entra: pareceria um mês sem falta e baixaria a média */
-      var v = meses().map(function (k) { return { k: k, d: datas().filter(function (x) { return x.slice(0, 7) === k; }) }; }).filter(function (x) { return MOT.every(function (m) { return doGrupo(x.d, m).some(F.conferido); }); }).slice(-12).map(function (x) { return { k: x.k, a: quanto(x.d, A), b: quanto(x.d, B) }; }), dir = el('div', 'mt-meses');
+      var v = meses().map(function (k) { return { k: k, d: datas().filter(function (x) { return x.slice(0, 7) === k && vale(x); }) }; }).filter(function (x) { return MOT.every(function (m) { return doGrupo(x.d, m).some(F.conferido); }); }).slice(-12).map(function (x) { return { k: x.k, a: quanto(x.d, A), b: quanto(x.d, B) }; }), dir = el('div', 'mt-meses');
       dir.append(el('h3', '', 'Todo mês, em R$'));
       if (v.length > 1) {
         var mx = Math.max.apply(null, v.map(function (x) { return Math.max(x.a, x.b); })) || 1, c = el('div', 'mt-cont');
         v.forEach(function (x) { var on = !st.dias && (st.mes === 'ALL' || st.mes === x.k), d = el('button', on ? 'on' : ''), q = el('div', 'mt-torres'); [['dia', x.a], ['sta', x.b]].forEach(function (y) { var i = el('i', y[0]); i.style.height = y[1] ? Math.max(2, y[1] / mx * 100) + '%' : '2px'; i.append(el('span', '', n(Math.round(y[1])))); q.append(i); }); d.append(q, el('small', '', T.mes(x.k).slice(0, 3) + '/' + x.k.slice(2, 4))); d.setAttribute('aria-label', T.mes(x.k) + ': Diamond ' + rs(x.a) + ', Status ' + rs(x.b)); d.onclick = function () { st.mes = x.k; st.dias = null; st.dia = null; per.desenhar(); desenhar(); }; c.append(d); });
         dir.append(c); var md = el('p', 'mt-media'); md.append('Em média, por mês: ', el('b', 'dia', curto(A) + ' ' + rs(soma(v, function (x) { return x.a; }) / v.length)), ' e ', el('b', 'sta', curto(B) + ' ' + rs(soma(v, function (x) { return x.b; }) / v.length)), '.'); dir.append(md); g.append(dir);
-      } else { dir.append(el('p', 'mt-espera', 'A partir do segundo mês de contagem, aqui aparece quanto ' + (falta ? 'falta' : 'sobra') + ' em cada motel todo mês, com a média.')); g.append(dir); }
+      } else { dir.append(el('p', 'mt-espera', 'A partir do segundo mês com resultado, aqui aparece quanto ' + (falta ? 'falta' : 'sobra') + ' em cada motel todo mês, com a média.')); g.append(dir); }
       s.append(g); return s;
     }
     /* 6. todos os produtos: uma linha por produto, os motéis lado a lado */
     function tabela() {
       return S.convite(st, 'aberta', 'Todos os produtos', 'Clique aqui para ver ' + (S.Portal.equipe ? 'o almoxarifado, ' : '') + 'o PDV, o Sismotel e a diferença de cada produto', monta);
       function monta() {
-        var ds = doPeriodo().slice().reverse(), pos = posicao(), c = el('div', 'mt-tab-topo'), inp = el('input'); inp.type = 'search'; inp.placeholder = 'Buscar produto'; inp.setAttribute('aria-label', 'Buscar produto'); inp.value = st.busca;
+        var ds = todas().slice().reverse(), pos = posicao(), c = el('div', 'mt-tab-topo'), inp = el('input'); inp.type = 'search'; inp.placeholder = 'Buscar produto'; inp.setAttribute('aria-label', 'Buscar produto'); inp.value = st.busca;
         var lb = el('label', 'vd-busca'); lb.append(inp); c.append(lb);
         if (ds.length > 1) { var sl = el('select'); sl.setAttribute('aria-label', 'Data da contagem'); ds.forEach(function (x) { var o = el('option', '', 'Contagem de ' + data(x) + (incompleta(x) ? ' (incompleta)' : '')); o.value = x; sl.append(o); }); sl.value = pos; sl.onchange = function () { st.dia = sl.value; desenhar(); }; c.append(sl); }
         var w = el('div', 'vd-rola'); var tudo = el('div'); tudo.append(c, w); inp.oninput = function () { st.busca = inp.value; pinta(); }; pinta(); return tudo;
@@ -123,26 +132,26 @@
       var d = el('div', 'vd-conferir so-equipe'); d.append(el('b', '', 'Vale confirmar'), el('p', '', 'Os ' + a.n + ' produtos deram diferença zero, o que é raro. Veja se o Sismotel foi copiado do relatório do sistema, e não da contagem do PDV.')); return d;
     }
     function oQueFazer() {
-      var ks = meses(), f = ks.filter(function (k) { return !parcial(k); }), k = (f.length ? f : ks).pop(), ds = datas().filter(function (d) { return d.slice(0, 7) === k; }), ult = ds[ds.length - 1], por = {}, mt = {};
+      var k = mesFechado(), dk = datas().filter(function (d) { return d.slice(0, 7) === k; }), ds = dk.filter(vale), ult = dk[dk.length - 1], por = {}, mt = {};
       MOT.forEach(function (m) { linhas(ds, m).filter(F.conferido).forEach(function (x) { var o = por[x.item] || (por[x.item] = { n: bonito(x.item), v: 0, q: 0 }); o.v += (x.sis - x.pdv) * x.vlr; o.q += x.sis - x.pdv; mt[m] = (mt[m] || 0) + Math.abs(x.sis - x.pdv) * x.vlr; }); });
       var p = Object.keys(por).map(function (i) { return por[i]; }).sort(function (a, b) { return b.v - a.v; })[0], EQ = S.Portal.equipe, pior = Object.keys(mt).filter(function (m) { return mt[m] > .005; }).sort(function (a, b) { return mt[b] - mt[a]; })[0], pg = porGrupo(ds).reduce(function (r, x) { MOT.forEach(function (m) { if ((x[m] || 0) > r.v) r = { n: x.n, m: m, v: x[m] }; }); return r; }, { v: 0 });
+      if (!ds.length) return [['Ponto de partida', 'Saldo ajustado em ' + data(ult), 'As faltas aparecem a partir da próxima contagem.'], EQ ? ['Próximo passo', 'Fazer a próxima contagem', 'Ela vai mostrar o que faltou desde ' + data(ult) + '.'] : null].filter(Boolean);
       if (!linhas(ds, MOT[0]).concat(linhas(ds, MOT[1])).some(F.conferido)) return [EQ ? ['Falta conferir', 'PDV e Sismotel de ' + T.mes(k), 'Sem os dois números não dá para saber se faltou.'] : ['Em andamento', 'Conferência de ' + T.mes(k), 'O resultado aparece quando ela terminar.']];
       return [p && p.v > .005 ? [EQ ? 'Conte primeiro' : 'O que mais faltou', p.n, 'Faltaram ' + n(p.q) + ' un. em ' + T.mes(k) + ', ' + rs(p.v) + '.'] : pior ? null : ['Tudo bateu', 'Nenhuma diferença em ' + T.mes(k), 'PDV e Sismotel iguais nos dois motéis.'],
         pior ? [EQ ? 'Olhe de perto' : 'Maior diferença', pg.n + ', no ' + curto(pg.m), rs(pg.v) + ' em ' + T.mes(k) + ', somando faltas e sobras.'] : EQ ? ['Próximo passo', 'Fazer a próxima contagem', 'A última é de ' + data(ult) + '.'] : ['Última contagem', data(ult), 'Os dois motéis entram na mesma conferência.']];
     }
     /* os cartões empilhados à esquerda e a comparação à direita */
-    function lado() { var d = el('div', 'mt-lado'); d.append(placar(), comparar()); return d; }
+    function lado() { if (!doPeriodo().length) { var p = placar(); p.classList.add('par'); return p; } var d = el('div', 'mt-lado'); d.append(placar(), comparar()); return d; }
     function desenhar() {
       var c = $('#corpo'), volta = T.ancora(); c.textContent = '';
       Array.prototype.forEach.call($('#f-motel').children, function (b) { b.setAttribute('aria-pressed', String((b.dataset.v || null) === st.motel)); });
       var gs = []; datas().forEach(function (d) { D[d].forEach(function (x) { if (gs.indexOf(x.grupo) < 0 && x.pdv !== null) gs.push(x.grupo); }); }); var sg = $('#f-grupo'); sg.textContent = ''; if (gs.indexOf(st.g) < 0) st.g = null; [''].concat(gs).forEach(function (x) { var o = el('option', '', x || 'Todos'); o.value = x; sg.append(o); }); sg.value = st.g || '';
-      if (!doPeriodo().length) { c.append(el('p', 'vd-cartao', 'Nenhuma contagem nesse período. Escolha outros dias.')); return; }
+      if (!todas().length) { c.append(el('p', 'vd-cartao', 'Nenhuma contagem nesse período. Escolha outros dias.')); return; }
       [lado(), aviso(), diferencas(), tabela()].forEach(function (x) { if (x) c.append(x); });
       volta();
     }
     $('#f-grupo').onchange = function (e) { st.g = e.target.value || null; desenhar(); };
     $('#f-motel').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; st.motel = b.dataset.v || null; desenhar(); };
-    function mesFechado() { var ks = meses(), f = ks.filter(function (k) { return !parcial(k); }); return (f.length ? f : ks).pop(); }
     per = P({ alvo: $('#f-per'), meses: function () { return meses().map(function (k) { return { v: k, ano: +k.slice(0, 4), mes: +k.slice(5), parcial: parcial(k) }; }); }, valor: function () { return st.mes; }, mudar: function (v) { st.mes = v; st.dias = null; st.dia = null; desenhar(); }, atalhos: function () { return [{ v: 'ALL', nome: 'Todos os meses' }]; },
       dias: { min: function () { return meses()[0] + '-01'; }, max: function () { return datas().pop(); }, valor: function () { return st.dias; }, escolher: function (a, b) { st.dias = [a, b]; st.dia = null; desenhar(); } } });
     /* a leitura normal vem da cópia das 5h no banco; o botão Atualizar vai ao Google */
