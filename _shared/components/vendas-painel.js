@@ -213,7 +213,7 @@
     function tabela() {
       var a = ant();
       return S.convite(st, 'aberta', 'Tabela completa', 'Clique aqui para ver as unidades e o valor vendido de cada produto em ' + nomeMes(st.i) + (a >= 0 ? ', ao lado de ' + nomeMes(a) : ''), function () {
-        var l = produtos('v').filter(function (x) { return (x.v || x.a) && (!st.g || x.g === st.g); }).sort(function (x, y) { return y.v - x.v; }), w = el('div', 'vd-rola');
+        var l = produtos('v').filter(function (x) { return (x.v || x.a) && (!st.g || x.g === st.g); }).sort(function (x, y) { return y.q - x.q || y.v - x.v; }), w = el('div', 'vd-rola');
         w.innerHTML = '<table><thead><tr><th>Produto</th><th>Grupo</th><th>Unidades</th><th>Venda</th>' + (a >= 0 ? '<th>' + nomeMes(a) + '</th><th>Diferença</th>' : '') + '</tr></thead><tbody></tbody><tfoot></tfoot></table>';
         l.forEach(function (x) { var r = w.querySelector('tbody').insertRow(); [x.n, nomeG(x.g), n0(x.q), rs(x.v)].concat(a >= 0 ? [rs(x.a), (x.v >= x.a ? '+' : '') + rs(x.v - x.a)] : []).forEach(function (t) { r.insertCell().textContent = t; }); });
         var r = w.querySelector('tfoot').insertRow(), tv = soma(l, function (x) { return x.v; }), ta = soma(l, function (x) { return x.a || 0; }); ['Total', '', n0(soma(l, function (x) { return x.q; })), rs(tv)].concat(a >= 0 ? [rs(ta), rs(tv - ta)] : []).forEach(function (t) { r.insertCell().textContent = t; }); return w;
